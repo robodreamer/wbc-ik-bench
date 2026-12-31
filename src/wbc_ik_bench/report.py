@@ -153,15 +153,30 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
                     gaps.append(final * 1000.0)
                 else:
                     gaps.append(max(0.0, final - best) * 1000.0)
-            label = "basin" if task == "reach/panda-cold-v0" else "limits"
-            headline = (
-                f"{label}; dist-to-best p95 {_percentile(gaps, 95):.2f} mm; "
-                f"final err p95 {_percentile(pos, 95):.2f} mm"
-            )
+            if task == "reach/panda-cold-v0" and success < 1.0:
+                label = "basin"
+                headline = (
+                    f"{label}; dist-to-best p95 {_percentile(gaps, 95):.2f} mm; "
+                    f"final err p95 {_percentile(pos, 95):.2f} mm"
+                )
+            elif task == "reach/panda-cold-v0":
+                headline = (
+                    f"success {success:.2f}; best-achievable configs exist; "
+                    f"dist-to-best p95 {_percentile(gaps, 95):.2f} mm"
+                )
+            else:
+                headline = (
+                    f"limits; dist-to-best p95 {_percentile(gaps, 95):.2f} mm; "
+                    f"final err p95 {_percentile(pos, 95):.2f} mm"
+                )
         elif success == 0:
             headline = f"error p95 {_percentile(pos, 95):.2f} mm"
         else:
             headline = f"success {success:.2f}"
+        if library == "placo" and task == "collision/g1-self-v0":
+            headline = (
+                f"{headline}; solver-native collision geometry, not comparable"
+            )
         if library == "pyroki" and any(
             item.get("robot") == "g1" for item in items
         ):
