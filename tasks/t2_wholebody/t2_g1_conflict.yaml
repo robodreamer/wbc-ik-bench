@@ -1,0 +1,17 @@
+name: t2_g1_conflict
+robot: g1
+category: qp_wbc
+mode: tracking
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [left_hand, right_hand, left_foot, right_foot]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+  com_support: true
+  posture: true
+problem_file: t2_g1_conflict.yaml
+notes: Conflicting T2 variant. Hand targets are reachable only by moving the feet or leaving the support polygon.

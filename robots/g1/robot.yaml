@@ -1,0 +1,46 @@
+name: g1
+display_name: Unitree G1 29 DoF
+optional: false
+floating_base: true
+urdf_needs_freeflyer: true
+nq: 36
+nv: 35
+urdf: urdf/g1_29dof_rev_1_0.urdf
+mjcf: mjcf/g1.xml
+ee_frames:
+  left_hand: left_wrist_yaw_link
+  right_hand: right_wrist_yaw_link
+  left_foot: left_ankle_roll_link
+  right_foot: right_ankle_roll_link
+  torso: torso_link
+mjcf_ee_frames:
+  left_hand: left_wrist_yaw_link
+  right_hand: right_wrist_yaw_link
+  left_foot: left_ankle_roll_link
+  right_foot: right_ankle_roll_link
+  torso: torso_link
+home_q_mjcf: [0, 0, 0.79, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0.2, 0, 1.28, 0, 0, 0, 0.2, -0.2, 0, 1.28, 0, 0, 0]
+fk_check_frames:
+  - pin: left_wrist_yaw_link
+    mjcf_body: left_wrist_yaw_link
+  - pin: right_wrist_yaw_link
+    mjcf_body: right_wrist_yaw_link
+  - pin: left_ankle_roll_link
+    mjcf_body: left_ankle_roll_link
+  - pin: right_ankle_roll_link
+    mjcf_body: right_ankle_roll_link
+  - pin: torso_link
+    mjcf_body: torso_link
+notes: >
+  Scoring frames are the wrist yaw links and ankle roll links. The rubber-hand
+  links exist on the URDF only. Pinocchio configurations use xyz+xyzw for the
+  free flyer; MuJoCo uses xyz+wxyz. Loaders convert between those layouts.
+sources:
+  mjcf:
+    repo: https://github.com/google-deepmind/mujoco_menagerie
+    commit: 75baad4273c9baa79bbafd158a96098831a96b3a
+    path: unitree_g1/g1.xml
+  urdf:
+    repo: https://github.com/unitreerobotics/unitree_ros
+    commit: 267182b8521c8d6a631bab1fe63836873237a525
+    path: robots/g1_description/g1_29dof_rev_1_0.urdf

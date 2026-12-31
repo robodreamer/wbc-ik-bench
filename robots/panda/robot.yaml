@@ -1,0 +1,56 @@
+name: panda
+display_name: Franka Panda
+optional: false
+floating_base: false
+urdf_needs_freeflyer: false
+nq: 9
+nv: 9
+urdf: urdf/panda.urdf
+mjcf: mjcf/panda.xml
+ee_frames:
+  ee: panda_hand
+  tcp: panda_hand_tcp
+mjcf_ee_frames:
+  ee: hand
+locked_joints:
+  panda_finger_joint1: 0.04
+  panda_finger_joint2: 0.04
+home_q: [0.0, 0.0, 0.0, -1.57079, 0.0, 1.57079, -0.7853, 0.04, 0.04]
+pin_joint_names:
+  - panda_joint1
+  - panda_joint2
+  - panda_joint3
+  - panda_joint4
+  - panda_joint5
+  - panda_joint6
+  - panda_joint7
+  - panda_finger_joint1
+  - panda_finger_joint2
+mjcf_joint_names:
+  - joint1
+  - joint2
+  - joint3
+  - joint4
+  - joint5
+  - joint6
+  - joint7
+  - finger_joint1
+  - finger_joint2
+fk_check_frames:
+  - pin: panda_hand
+    mjcf_body: hand
+  - pin: panda_link7
+    mjcf_body: link7
+notes: >
+  Canonical end-effector is panda_hand / hand. panda_hand_tcp is 0.105 m further
+  along the hand z-axis in the example-robot-data URDF and is not the default
+  scoring frame. Finger joints stay locked at 0.04 m unless a task says otherwise.
+sources:
+  mjcf:
+    repo: https://github.com/google-deepmind/mujoco_menagerie
+    commit: 75baad4273c9baa79bbafd158a96098831a96b3a
+    path: franka_emika_panda/panda.xml
+  urdf:
+    repo: https://github.com/Gepetto/example-robot-data
+    commit: d0d9098d752014aec3725b07766962acf06c5418
+    path: robots/panda_description/urdf/panda.urdf

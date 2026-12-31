@@ -1,0 +1,15 @@
+name: t4_panda_limits
+robot: panda
+category: qp_wbc
+mode: one_shot
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [ee]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: t4_panda_limits.yaml
+notes: Near full extension, near joint limits, wrist/elbow singularities, and unreachable targets. Unreachable targets must fail the judge.
