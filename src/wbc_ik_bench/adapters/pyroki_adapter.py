@@ -74,10 +74,13 @@ class PyrokiAdapter(CpuAdapterBase):
         }
         self.config["resolved"] = self.resolved
         self._q_index = self._joint_q_indices()
-        # A new robot invalidates analyzed problems built for the previous one.
+        # Reloading rebuilds this robot, so its analyzed problems are stale.
+        # Other robots stay cached. Drop this robot's warmed keys so the next
+        # warmup compiles outside the timed solve.
         self._problems = {
-            key: value for key, value in self._problems.items() if key[0] == robot.name
+            key: value for key, value in self._problems.items() if key[0] != robot.name
         }
+        self._warmed = {key for key in self._warmed if key[0] != robot.name}
 
     def _joint_q_indices(self) -> list[int]:
         indices = []
@@ -210,7 +213,7 @@ class PyrokiAdapter(CpuAdapterBase):
         task_id = "unknown"
         if self.task is not None:
             task_id = str(self.task.extra.get("id", self.task.name))
-        if key in self._warmed:
+        if key in self._warmed and key in self._problems:
             self.jit_by_task.setdefault(task_id, 0.0)
             return 0.0
         t0 = time.perf_counter()
@@ -251,12 +254,22 @@ class PyrokiAdapter(CpuAdapterBase):
     def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult:
         del dt
         q = np.asarray(q, dtype=float)
+        key = self._shape_key(targets)
+        compiled_here = key not in self._problems or key not in self._warmed
         t0 = time.perf_counter()
         try:
             cfg, base = self._solve_once(q, targets)
         except Exception as exc:  # noqa: BLE001
             return StepResult(q_next=q.reshape(-1), solver_status=f"fail:{exc}")
         elapsed = time.perf_counter() - t0
+        if compiled_here:
+            # A compile inside a timed solve is compile time, never hidden.
+            task_id = "unknown"
+            if self.task is not None:
+                task_id = str(self.task.extra.get("id", self.task.name))
+            self.jit_by_task[task_id] = self.jit_by_task.get(task_id, 0.0) + elapsed
+            self.jit_compile_time_s += elapsed
+            self._warmed.add(key)
         q_next = self._actuated_to_q(cfg, q)
         if base is not None:
             # jaxlie stores wxyz_xyz. Pinocchio free flyer is xyz + xyzw.
@@ -266,7 +279,11 @@ class PyrokiAdapter(CpuAdapterBase):
         return StepResult(
             q_next=q_next,
             solver_status="ok",
-            extras={"bare_solve_time_s": elapsed, "solve_includes_jit": False},
+            extras={
+                "bare_solve_time_s": elapsed,
+                "solve_includes_jit": compiled_here,
+                "compile_time_s": elapsed if compiled_here else 0.0,
+            },
         )
 
     def capabilities(self) -> dict:
