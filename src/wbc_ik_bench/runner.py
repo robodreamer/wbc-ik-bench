@@ -99,8 +99,9 @@ def run_benchmark(
             task = get_task(task_id)
             requires = task.extra.get("requires") or {}
             supported, reason = solver_supports({**caps, "device": adapter.device}, requires)
-            if task.mode == "tracking" and LIBRARY_CATEGORIES.get(solver_name) == "single_shot_ik":
-                supported, reason = False, "single-shot solver is not ranked on tracking"
+            task_id = str(task.extra.get("id", task.name))
+            if task_id.startswith("tracking/") and LIBRARY_CATEGORIES.get(solver_name) == "single_shot_ik":
+                supported, reason = False, "single-shot solver is not ranked on path tracking"
             if not supported:
                 skips.append(
                     {
