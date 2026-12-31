@@ -30,13 +30,16 @@ class EmbodiKAdapter(CpuAdapterBase):
             robot.urdf_path, floating_base=bool(robot.floating_base)
         )
         settings = config.get("settings", "recommended")
+        tune = config.get("tune") or {}
         ik = self.embodik.IK(self.model, dt=float(task.dt))
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
             priority = 0
             ik.frame(key, frame, priority=priority, weight=1.0)
-        if task.constraints.get("posture", True):
-            posture_weight = 0.1 if settings == "recommended" else 0.05
+        if task.constraints.get("posture", True) or task.constraints.get("hold_posture"):
+            posture_weight = float(
+                tune.get("posture_weight", 0.1 if settings == "recommended" else 0.05)
+            )
             ik.posture(q_ref=robot.home_q, weight=posture_weight, priority=10)
         if task.constraints.get("collision"):
             margin = float(task.constraints.get("collision_margin_m", 0.01))

@@ -1,7 +1,6 @@
 id: collision-v0
 version: 0
-status: active
-description: Collision-aware scenes scored by the shared MuJoCo judge.
+status: planned
+description: Later world-collision suite. MVP keeps only G1 self-collision.
 tasks:
-  - collision/panda-boxes-v0
   - collision/g1-self-v0

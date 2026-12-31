@@ -1,6 +1,6 @@
 id: tracking/panda-figure8-v0
 name: t3_panda_figure8
-suite: tracking-v0
+suite: mvp
 robot: panda
 category: qp_wbc
 mode: tracking

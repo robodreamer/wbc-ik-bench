@@ -1,0 +1,17 @@
+id: reach/g1-left-arm-warm-v0
+name: reach_g1_warm
+suite: mvp
+robot: g1
+category: qp_wbc
+mode: one_shot
+start: warm
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [left_hand]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: t1_g1_warm.yaml

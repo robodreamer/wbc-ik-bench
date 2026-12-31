@@ -1,6 +1,6 @@
 id: limits/panda-v0
 name: t4_panda_limits
-suite: core-v0
+suite: mvp
 robot: panda
 category: qp_wbc
 mode: one_shot

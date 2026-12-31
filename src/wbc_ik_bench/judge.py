@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 
+from wbc_ik_bench.collision import load_primitives, min_sphere_distance
 from wbc_ik_bench.robot import load_robot_yaml, pin_q_to_mjcf
 
 
@@ -84,6 +85,7 @@ class Judge:
         self.mj_model = mujoco.MjModel.from_xml_path(self.spec["mjcf_path"])
         self.mj_data = mujoco.MjData(self.mj_model)
         self.frame_map = dict(self.spec["ee_frames"])
+        self.primitives = load_primitives(robot_name)
 
     def fk(self, q_pin: np.ndarray) -> dict[str, np.ndarray]:
         q_pin = np.asarray(q_pin, dtype=float).reshape(-1)
@@ -137,29 +139,35 @@ class Judge:
             return None
         self.mj_data.qpos[:] = q_mj
         mujoco.mj_forward(self.mj_model, self.mj_data)
-        min_dist = np.inf
-        fromto = np.zeros(6)
-        geom_body = self.mj_model.geom_bodyid
-        for i in range(self.mj_model.ngeom):
-            if self.mj_model.geom_contype[i] == 0 and self.mj_model.geom_conaffinity[i] == 0:
-                continue
-            body_i = int(geom_body[i])
-            parent_i = int(self.mj_model.body_parentid[body_i])
-            for j in range(i + 1, self.mj_model.ngeom):
-                if self.mj_model.geom_contype[j] == 0 and self.mj_model.geom_conaffinity[j] == 0:
-                    continue
-                body_j = int(geom_body[j])
-                parent_j = int(self.mj_model.body_parentid[body_j])
-                if body_i == body_j or parent_i == body_j or parent_j == body_i:
-                    continue
-                dist = mujoco.mj_geomDistance(
-                    self.mj_model, self.mj_data, i, j, 1.0, fromto
+        if self.primitives:
+            filtered = {}
+            parents = {}
+            for body_id in range(1, self.mj_model.nbody):
+                name = mujoco.mj_id2name(self.mj_model, mujoco.mjtObj.mjOBJ_BODY, body_id)
+                parent_id = int(self.mj_model.body_parentid[body_id])
+                parent_name = (
+                    mujoco.mj_id2name(self.mj_model, mujoco.mjtObj.mjOBJ_BODY, parent_id)
+                    if parent_id > 0
+                    else None
                 )
-                if dist < min_dist:
-                    min_dist = dist
-        if not np.isfinite(min_dist):
+                filtered[name] = np.asarray(self.mj_data.xpos[body_id], dtype=float)
+                parents[name] = parent_name
+            radii = {item["body"]: float(item["radius_m"]) for item in self.primitives}
+            names = [name for name in filtered if name in radii]
+            min_dist = np.inf
+            for i, a in enumerate(names):
+                for b in names[i + 1 :]:
+                    if parents.get(a) == b or parents.get(b) == a:
+                        continue
+                    dist = float(
+                        np.linalg.norm(filtered[a] - filtered[b]) - radii[a] - radii[b]
+                    )
+                    if dist < min_dist:
+                        min_dist = dist
+            if np.isfinite(min_dist):
+                return float(min_dist)
             return None
-        return float(min_dist)
+        return min_sphere_distance({}, self.primitives)
 
     def _com_margin(self, q_pin: np.ndarray) -> float | None:
         if self.robot_name != "g1":

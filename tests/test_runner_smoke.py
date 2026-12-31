@@ -13,9 +13,9 @@ from wbc_ik_bench.schema import validate_results_dir
 
 def test_runner_mink_reach_smoke(tmp_path: Path) -> None:
     result = run_benchmark(
-        suite="core-v0",
+        suite="mvp",
         solvers=["mink"],
-        task_ids=["reach/panda-v0"],
+        task_ids=["reach/panda-warm-v0"],
         repeats=1,
         max_problems=1,
         out_dir=str(tmp_path / "run"),

@@ -1,6 +1,7 @@
 id: collision/panda-boxes-v0
 name: t5_panda_boxes
-suite: collision-v0
+suite: deferred-v0
+status: deferred
 robot: panda
 category: qp_wbc
 mode: one_shot

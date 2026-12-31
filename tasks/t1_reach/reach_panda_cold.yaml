@@ -1,0 +1,17 @@
+id: reach/panda-cold-v0
+name: reach_panda_cold
+suite: mvp
+robot: panda
+category: qp_wbc
+mode: one_shot
+start: cold
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [ee]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: t1_panda_reach.yaml

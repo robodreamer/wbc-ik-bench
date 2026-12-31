@@ -103,10 +103,14 @@ def main(argv: list[str] | None = None) -> int:
     list_parser.set_defaults(func=cmd_list)
 
     run_parser = sub.add_parser("run", help="Run a suite or task")
-    run_parser.add_argument("--suite", default="core-v0")
+    run_parser.add_argument("--suite", default="mvp")
     run_parser.add_argument("--solver", action="append", dest="solver")
     run_parser.add_argument("--task", action="append", dest="task")
-    run_parser.add_argument("--settings", default="recommended", choices=["recommended", "tuned"])
+    run_parser.add_argument(
+        "--settings",
+        default="recommended",
+        choices=["recommended", "tuned", "autotuned", "common_backend"],
+    )
     run_parser.add_argument("--repeats", type=int, default=1)
     run_parser.add_argument("--max-problems", type=int, default=None)
     run_parser.add_argument("--out", default=None)

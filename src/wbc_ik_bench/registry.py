@@ -54,9 +54,13 @@ def get_task(task_id: str):
     for path in _task_files():
         data = load_task_yaml(path)
         if data.get("id") == task_id or data.get("name") == task_id or path.stem == task_id:
+            alias = data.get("alias_of")
+            if alias and alias != task_id:
+                return get_task(alias)
             spec = task_spec_from_yaml(data)
             spec.extra["id"] = data.get("id", data["name"])
             spec.extra["requires"] = _required_capabilities(data)
+            spec.extra["start"] = data.get("start", "cold")
             return spec
     raise KeyError(f"unknown task '{task_id}'")
 

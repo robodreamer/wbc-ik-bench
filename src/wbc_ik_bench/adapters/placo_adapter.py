@@ -36,13 +36,18 @@ class PlacoAdapter(CpuAdapterBase):
         self.solver.enable_joint_limits(True)
         self.solver.enable_velocity_limits(True)
         settings = config.get("settings", "recommended")
+        tune = config.get("tune") or {}
         frame_weight = 1.0
-        posture_weight = 1e-2 if settings == "recommended" else 5e-3
+        posture_weight = float(
+            tune.get("posture_weight", 1e-2 if settings == "recommended" else 5e-3)
+        )
+        hard_feet = config.get("placo_split", "hard_feet") == "hard_feet"
         self.frame_tasks = {}
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
             handle = self.solver.add_frame_task(frame, np.eye(4))
-            handle.configure(key, "soft", frame_weight)
+            kind = "hard" if hard_feet and "foot" in key else "soft"
+            handle.configure(key, kind, frame_weight)
             self.frame_tasks[key] = handle
         self.posture = self.solver.add_joints_task()
         self.posture.configure("posture", "soft", posture_weight)

@@ -99,6 +99,8 @@ def run_benchmark(
             task = get_task(task_id)
             requires = task.extra.get("requires") or {}
             supported, reason = solver_supports({**caps, "device": adapter.device}, requires)
+            if task.mode == "tracking" and LIBRARY_CATEGORIES.get(solver_name) == "single_shot_ik":
+                supported, reason = False, "single-shot solver is not ranked on tracking"
             if not supported:
                 skips.append(
                     {
@@ -134,7 +136,12 @@ def run_benchmark(
                         targets = _targets_from_problem(problem, step, task.mode)
                         t0 = time.perf_counter()
                         result = adapter.step(q, targets, task.dt)
-                        solve_time = time.perf_counter() - t0
+                        step_time = time.perf_counter() - t0
+                        bare = result.extras.get("bare_solve_time_s")
+                        solve_time = float(bare) if bare is not None else float(step_time)
+                        binding_overhead = (
+                            float(step_time) - float(bare) if bare is not None else None
+                        )
                         q = np.asarray(result.q_next, dtype=float).reshape(-1)
                         scored = judge.score(
                             q,
@@ -155,6 +162,7 @@ def run_benchmark(
                             "step": step,
                             "batch_size": 1,
                             "solve_time_s": float(solve_time),
+                            "binding_overhead_s": binding_overhead,
                             "pos_err_m": scored.pos_err_m,
                             "ori_err_rad": scored.ori_err_rad,
                             "joint_limit_violation": scored.joint_limit_violation,
@@ -189,6 +197,7 @@ def run_benchmark(
         "libraries": library_manifest,
         "hardware": collect_hardware(),
         "thread_settings": thread_settings(),
+        "cpu_governor": collect_hardware().get("cpu_governor"),
         "seeds": [0],
         "tolerances": {"position_m": 0.001, "orientation_rad": 0.01},
         "budgets": {"dt": 0.01, "max_steps": 200, "repeats": repeats, "warmup_steps": 1},

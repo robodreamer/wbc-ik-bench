@@ -1,6 +1,6 @@
 id: wholebody/g1-bimanual-v0
 name: t2_g1_wholebody
-suite: core-v0
+suite: mvp
 robot: g1
 category: qp_wbc
 mode: tracking

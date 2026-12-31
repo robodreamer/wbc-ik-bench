@@ -1,4 +1,5 @@
 id: reach/panda-v0
+alias_of: reach/panda-cold-v0
 name: t1_panda_reach
 suite: core-v0
 robot: panda

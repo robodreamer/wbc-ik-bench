@@ -1,6 +1,6 @@
 id: tracking/panda-circle-v0
 name: t3_panda_circle
-suite: tracking-v0
+suite: mvp
 robot: panda
 category: qp_wbc
 mode: tracking

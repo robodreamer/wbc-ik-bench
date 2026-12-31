@@ -1,6 +1,7 @@
 id: core-v0
 version: 0
-status: active
+status: superseded
+alias_of: mvp
 description: CPU MVP core suite. Single-shot reach, limits, and G1 whole-body tasks.
 tasks:
   - reach/panda-v0

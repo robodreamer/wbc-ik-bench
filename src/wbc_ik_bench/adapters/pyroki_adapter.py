@@ -41,8 +41,11 @@ class PyrokiAdapter(CpuAdapterBase):
         self.pk_robot = self.pk.Robot.from_urdf(urdf)
         self.actuated_names = list(self.pk_robot.joints.actuated_names)
         settings = config.get("settings", "recommended")
-        self.pos_weight = 50.0 if settings == "recommended" else 80.0
+        tune = config.get("tune") or {}
+        self.pos_weight = float(tune.get("pos_weight", 50.0 if settings == "recommended" else 80.0))
         self.ori_weight = 10.0 if settings == "recommended" else 20.0
+        self.top_weight = float(config.get("top_weight", 1.0))
+        self.pos_weight *= self.top_weight
         self._compiled = False
 
     def _q_to_actuated(self, q: np.ndarray) -> np.ndarray:

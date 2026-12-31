@@ -1,6 +1,6 @@
 id: wholebody/g1-conflict-v0
 name: t2_g1_conflict
-suite: core-v0
+suite: mvp
 robot: g1
 category: qp_wbc
 mode: tracking

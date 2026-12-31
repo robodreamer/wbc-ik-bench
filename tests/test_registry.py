@@ -11,19 +11,22 @@ from wbc_ik_bench.tasks import load_task
 def test_versioned_task_ids_resolve() -> None:
     spec = get_task("reach/panda-v0")
     assert spec.robot == "panda"
-    assert spec.extra["id"] == "reach/panda-v0"
-    legacy = load_task("t1_panda_reach")
-    assert legacy.extra["id"] == "reach/panda-v0"
+    assert spec.extra["id"] == "reach/panda-cold-v0"
+    legacy = load_task("reach/panda-cold-v0")
+    assert legacy.extra["id"] == "reach/panda-cold-v0"
 
 
 def test_core_suite_lists_mvp_tasks() -> None:
-    suite = get_suite("core-v0")
-    assert "reach/panda-v0" in suite["tasks"]
-    assert "wholebody/g1-bimanual-v0" in suite["tasks"]
+    suite = get_suite("mvp")
+    assert "reach/panda-cold-v0" in suite["tasks"]
+    assert "reach/panda-warm-v0" in suite["tasks"]
+    assert "wholebody/g1-hold-posture-v0" in suite["tasks"]
+    assert "collision/g1-self-v0" in suite["tasks"]
+    assert "collision/panda-boxes-v0" not in suite["tasks"]
     ids = {row["id"] for row in list_tasks()}
     assert "limits/panda-v0" in ids
     suite_ids = {row["id"] for row in list_suites()}
-    assert {"core-v0", "tracking-v0", "collision-v0", "gpu-batch-v0", "retarget-v0"} <= suite_ids
+    assert {"mvp", "deferred-v0", "gpu-batch-v0", "retarget-v0"} <= suite_ids
 
 
 def test_unsupported_collision_is_not_a_capability_match() -> None:
@@ -35,7 +38,7 @@ def test_unsupported_collision_is_not_a_capability_match() -> None:
 def test_cli_list_tasks(capsys) -> None:
     assert main(["list", "tasks"]) == 0
     out = capsys.readouterr().out
-    assert "reach/panda-v0" in out
+    assert "reach/panda-cold-v0" in out
 
 
 def test_builtin_solvers_are_listed() -> None:

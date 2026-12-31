@@ -25,7 +25,8 @@ class DlsAdapter(CpuAdapterBase):
         self.config = config
         self.pin, self.model, self.data = load_pin_model(robot)
         settings = config.get("settings", "recommended")
-        self.damping = 1e-2 if settings == "recommended" else 1e-3
+        tune = config.get("tune") or {}
+        self.damping = float(tune.get("damping", 1e-2 if settings == "recommended" else 1e-3))
         self.lm = True
         self.gain = 1.0
 

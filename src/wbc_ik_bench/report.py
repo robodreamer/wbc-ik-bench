@@ -67,10 +67,48 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
         ),
         "```",
         "",
-        "Leaderboard tables are split by ranking category. Tail metrics come first.",
+        "Headline metrics follow PROTOCOL.md. Appendix tables keep the rest.",
         "Unsupported solver/task pairs are N/A and are listed separately.",
         "",
+        "## Headline",
+        "",
+        "| solver | task | headline | p50 time ms | violations |",
+        "|---|---|---|---|---|",
     ]
+    for (cat, library, task), items in sorted(grouped.items()):
+        success = sum(1 for item in items if item["success"]) / max(len(items), 1)
+        pos = [max(item["pos_err_m"].values()) * 1000.0 for item in items]
+        t = grouped_times[(cat, library, task)]
+        viol = sum(
+            1
+            for item in items
+            if item["joint_limit_violation"] > 0 or item["velocity_limit_violation"] > 0
+        )
+        if task.startswith("tracking/"):
+            path_err = [
+                max(row["pos_err_m"].values()) * 1000.0
+                for row in rows
+                if row["library"] == library and row["task"] == task
+            ]
+            headline = (
+                f"mean {float(np.mean(path_err)):.2f} mm; "
+                f"p95 {_percentile(path_err, 95):.2f} mm; "
+                f"max {max(path_err):.2f} mm"
+            )
+        elif success == 0:
+            headline = f"error p95 {_percentile(pos, 95):.2f} mm"
+        else:
+            headline = f"success {success:.2f}"
+        lines.append(
+            f"| {library} | {task} | {headline} | {_percentile(t, 50) * 1000.0:.2f} | {viol} |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Appendix",
+            "",
+        ]
+    )
 
     categories = sorted({key[0] for key in grouped})
     for category in categories:
@@ -95,6 +133,13 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
                 f"{_percentile(t, 95) * 1000.0:.2f} | {_percentile(t, 50) * 1000.0:.2f} | "
                 f"{viol:.4f} |"
             )
+        lines.append("")
+
+    pareto = results_dir / "pareto" / "t2_pareto.json"
+    if pareto.is_file():
+        lines.append("## T2 Pareto")
+        lines.append("")
+        lines.append("Top-task error versus lower-task error. See `pareto/t2_pareto.json`.")
         lines.append("")
 
     if skips:

@@ -58,7 +58,7 @@ def test_joint_limit_violation_fails_even_if_pose_matches() -> None:
 
 
 def test_tasks_load() -> None:
-    task = load_task("t1_panda_reach")
+    task = load_task("reach/panda-cold-v0")
     assert task.robot == "panda"
     assert task.position_tol_m == 0.001
     assert len(task.problems) >= 1

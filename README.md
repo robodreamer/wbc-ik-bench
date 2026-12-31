@@ -14,8 +14,8 @@ disclosed here. EmbodiK is not the organizing subject of the benchmark.
 python -m pip install -e ".[dev,judge,report]"
 python -m pip install -r envs/cpu/requirements.txt
 wbcbench list
-wbcbench run --suite core-v0 --solver mink
-wbcbench report results/<run_id>
+wbc-ik-bench run --suite mvp
+wbc-ik-bench report results/<run_id>
 ```
 
 ## Tasks and suites
@@ -26,7 +26,7 @@ tolerances, and seeds.
 
 | Suite | Status | Contents |
 |---|---|---|
-| `core-v0` | active | Panda/G1 reach, G1 whole-body, Panda limits |
+| `mvp` | active | Frozen CPU MVP: Panda/G1 reach cold+warm, T2, T3, T4, G1 self-collision |
 | `tracking-v0` | active | Panda circle, line, figure-eight |
 | `collision-v0` | active | Panda boxes, G1 self-collision |
 | `gpu-batch-v0` | planned | GPU / JAX batch track |

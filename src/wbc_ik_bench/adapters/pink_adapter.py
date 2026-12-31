@@ -33,12 +33,16 @@ class PinkAdapter(CpuAdapterBase):
         self.qp_solver = str(config.get("qp_solver", "quadprog"))
         _, self.model, self.data = load_pin_model(robot)
         settings = config.get("settings", "recommended")
-        posture_cost = 1e-3 if settings == "recommended" else 1e-2
+        tune = config.get("tune") or {}
+        posture_cost = float(tune.get("posture_cost", 1e-3 if settings == "recommended" else 1e-2))
+        top_weight = float(config.get("top_weight", 1.0))
+        lower_weight = float(config.get("lower_weight", 1.0))
         self.frame_tasks = {}
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
+            weight = lower_weight if "foot" in key else top_weight
             self.frame_tasks[key] = self.FrameTask(
-                frame, position_cost=1.0, orientation_cost=1.0
+                frame, position_cost=weight, orientation_cost=weight
             )
         self.posture = self.PostureTask(cost=posture_cost)
         self.com_task = None
