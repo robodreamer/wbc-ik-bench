@@ -74,13 +74,18 @@ def _download(name: str) -> Path:
     return dest
 
 
-def _extract_prefix(archive: Path, prefix: str, dest: Path) -> None:
+def _extract_members(archive: Path, prefixes: list[str], dest: Path) -> None:
+    """Extract only the listed archive prefixes."""
+
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True)
     with tarfile.open(archive, "r:gz") as tar:
         for member in tar.getmembers():
-            if member.name == prefix or member.name.startswith(prefix + "/"):
+            if any(
+                member.name == prefix or member.name.startswith(prefix + "/")
+                for prefix in prefixes
+            ):
                 tar.extract(member, dest, filter="data")
 
 
@@ -105,11 +110,30 @@ def fetch() -> None:
         shutil.rmtree(staging)
     staging.mkdir()
 
-    _extract_prefix(menagerie, ARCHIVES["menagerie"]["prefix"], staging / "menagerie")
-    _extract_prefix(
-        example, ARCHIVES["example_robot_data"]["prefix"], staging / "example"
+    menagerie_prefix = ARCHIVES["menagerie"]["prefix"]
+    example_prefix = ARCHIVES["example_robot_data"]["prefix"]
+    unitree_prefix = ARCHIVES["unitree_ros"]["prefix"]
+    _extract_members(
+        menagerie,
+        [
+            f"{menagerie_prefix}/franka_emika_panda",
+            f"{menagerie_prefix}/unitree_g1",
+        ],
+        staging / "menagerie",
     )
-    _extract_prefix(unitree, ARCHIVES["unitree_ros"]["prefix"], staging / "unitree")
+    _extract_members(
+        example,
+        [f"{example_prefix}/robots/panda_description"],
+        staging / "example",
+    )
+    _extract_members(
+        unitree,
+        [
+            f"{unitree_prefix}/robots/g1_description",
+            f"{unitree_prefix}/LICENSE",
+        ],
+        staging / "unitree",
+    )
 
     menagerie_root = staging / "menagerie" / ARCHIVES["menagerie"]["prefix"]
     example_root = staging / "example" / ARCHIVES["example_robot_data"]["prefix"]
@@ -157,6 +181,9 @@ def fetch() -> None:
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
         raise SystemExit("fetch incomplete: " + ", ".join(missing))
+    shutil.rmtree(staging, ignore_errors=True)
+    for archive in (menagerie, example, unitree):
+        archive.unlink(missing_ok=True)
     print("fetched panda and g1 models", flush=True)
 
 
