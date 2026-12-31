@@ -13,6 +13,7 @@ disclosed here. EmbodiK is not the organizing subject of the benchmark.
 ```bash
 python -m pip install -e ".[dev,judge,report]"
 python -m pip install -r envs/cpu/requirements.txt
+python scripts/fetch_robots.py
 wbcbench list
 wbcbench run --suite core-v0 --solver mink
 wbcbench report results/<run_id>
