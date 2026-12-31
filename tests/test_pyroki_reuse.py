@@ -32,7 +32,7 @@ def _solve_ms(adapter, q, targets, dt) -> float:
 
 @pytest.mark.parametrize(
     "task_id",
-    ["reach/panda-warm-v0", "reach/g1-left-arm-warm-v0"],
+    ["t1_panda_reach", "t1_g1_arm_reach"],
 )
 def test_pyroki_second_and_third_solves_do_not_compile(task_id: str) -> None:
     probe = probe_adapters()["pyroki"]
