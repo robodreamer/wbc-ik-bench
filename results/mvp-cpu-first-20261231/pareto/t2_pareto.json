@@ -1,0 +1,81 @@
+[
+  {
+    "solver": "mink",
+    "top_weight": 0.1,
+    "lower_weight": 1.0,
+    "top_err_m": 0.03788302884182307,
+    "lower_err_m": 0.0002455624620919702,
+    "status": "ok"
+  },
+  {
+    "solver": "mink",
+    "top_weight": 1.0,
+    "lower_weight": 1.0,
+    "top_err_m": 0.000669883321444116,
+    "lower_err_m": 0.0004079961657147373,
+    "status": "ok"
+  },
+  {
+    "solver": "mink",
+    "top_weight": 10.0,
+    "lower_weight": 1.0,
+    "top_err_m": 9.619373695752911e-06,
+    "lower_err_m": 0.0004118327842784651,
+    "status": "ok"
+  },
+  {
+    "solver": "pink",
+    "top_weight": 0.1,
+    "lower_weight": 1.0,
+    "top_err_m": 0.03415752576453248,
+    "lower_err_m": 0.00042071621131351683,
+    "status": "ok"
+  },
+  {
+    "solver": "pink",
+    "top_weight": 1.0,
+    "lower_weight": 1.0,
+    "top_err_m": 0.031055661725728483,
+    "lower_err_m": 0.0029506050114304558,
+    "status": "ok"
+  },
+  {
+    "solver": "pink",
+    "top_weight": 10.0,
+    "lower_weight": 1.0,
+    "top_err_m": 0.030522100873628374,
+    "lower_err_m": 0.0038806281245089684,
+    "status": "ok"
+  },
+  {
+    "solver": "pyroki",
+    "top_weight": 0.1,
+    "lower_weight": 1.0,
+    "top_err_m": 0.5703852561296301,
+    "lower_err_m": 0.6408975617043955,
+    "status": "ok"
+  },
+  {
+    "solver": "pyroki",
+    "top_weight": 1.0,
+    "lower_weight": 1.0,
+    "top_err_m": 0.6092450948226049,
+    "lower_err_m": 0.6459741104823626,
+    "status": "ok"
+  },
+  {
+    "solver": "pyroki",
+    "top_weight": 10.0,
+    "lower_weight": 1.0,
+    "top_err_m": 0.7034018168179468,
+    "lower_err_m": 0.783555511364664,
+    "status": "ok"
+  },
+  {
+    "solver": "placo",
+    "split": "hard_feet_soft_hands",
+    "top_err_m": 0.047198461547770715,
+    "lower_err_m": 4.212116437861936e-11,
+    "status": "ok"
+  }
+]

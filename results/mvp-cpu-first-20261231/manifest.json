@@ -1,0 +1,129 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-20261231T170504Z",
+  "timestamp_utc": "2026-12-31T17:08:26Z",
+  "bench_git_commit": "e1165dc6981fd2819e9673396bc3a5dad9edc816",
+  "libraries": {
+    "dls": {
+      "version": "pinocchio-dls-lm",
+      "commit": null,
+      "qp_solver": "none",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0007730849999916245,
+      "jit_compile_time_s": null
+    },
+    "embodik": {
+      "version": "0.26.0",
+      "commit": null,
+      "qp_solver": "embodik-native",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 2.060990001999926,
+      "jit_compile_time_s": null
+    },
+    "mink": {
+      "version": "1.5.0",
+      "commit": null,
+      "qp_solver": "daqp",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.052509439999994356,
+      "jit_compile_time_s": null
+    },
+    "pink": {
+      "version": "4.4.0",
+      "commit": null,
+      "qp_solver": "quadprog",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0030956079999668873,
+      "jit_compile_time_s": null
+    },
+    "placo": {
+      "version": "0.13.0",
+      "commit": null,
+      "qp_solver": "qpmad",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.7810850149999169,
+      "jit_compile_time_s": null
+    },
+    "pyroki": {
+      "version": "0.0.0",
+      "commit": null,
+      "qp_solver": "jaxls-dense_cholesky",
+      "category": "single_shot_ik",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.36630770600004325,
+      "jit_compile_time_s": 4.239654695000127
+    }
+  },
+  "hardware": {
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "cpu_count": 4,
+    "ram_gb": 15.63,
+    "os": "Linux 6.12.120+ (x86_64)",
+    "python": "3.12.3",
+    "cpu_governor": null,
+    "gpu": null,
+    "cuda": null,
+    "driver": null
+  },
+  "thread_settings": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": null
+  },
+  "cpu_governor": null,
+  "seeds": [
+    0
+  ],
+  "tolerances": {
+    "position_m": 0.001,
+    "orientation_rad": 0.01
+  },
+  "budgets": {
+    "dt": 0.01,
+    "max_steps": 200,
+    "repeats": 1,
+    "warmup_steps": 1
+  },
+  "settings_column": "recommended",
+  "notes": "CPU run. Unsupported solver/task pairs are recorded as N/A in skips.json, never as failures. JIT/compile time is stored on the manifest, not in solve_time_s.",
+  "suite": "mvp",
+  "skips": [
+    {
+      "solver": "dls",
+      "task": "collision/g1-self-v0",
+      "reason": "solver does not declare collision support",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "tracking/panda-circle-v0",
+      "reason": "single-shot solver is not ranked on path tracking",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "tracking/panda-line-v0",
+      "reason": "single-shot solver is not ranked on path tracking",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "tracking/panda-figure8-v0",
+      "reason": "single-shot solver is not ranked on path tracking",
+      "status": "n/a"
+    }
+  ]
+}
