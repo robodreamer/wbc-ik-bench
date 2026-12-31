@@ -102,6 +102,10 @@ class PlacoAdapter(CpuAdapterBase):
         return state_q.copy()
 
     def reset(self, q0: np.ndarray) -> None:
+        # Rebuild the solver so a discardable warmup step cannot leak internal
+        # state into the measured run.
+        if self.robot is not None and self.task is not None:
+            self.load(self.robot, self.task, self.config)
         super().reset(q0)
         self._apply_q(self.q)
         joints = {}
