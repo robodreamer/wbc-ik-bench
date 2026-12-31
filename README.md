@@ -1,113 +1,74 @@
 # wbc-ik-bench
 
-Reproducible, fair benchmark of whole-body control and inverse kinematics libraries on shared public robots and tasks.
+Community benchmark for whole-body control and inverse kinematics. Tasks,
+robots, and solvers are registered declaratively, in the same spirit as
+LIBERO, SimplerEnv, RoboArena, and LeRobot-style evaluation tools: named
+versioned tasks, suites, a small solver protocol, and a standard CLI.
 
-**EmbodiK is the author's library.** Andy Park wrote EmbodiK. This benchmark includes EmbodiK as a subject under test, publishes every config, and invites maintainers of the other libraries to review their adapters.
+**EmbodiK is one adapter.** Andy Park wrote EmbodiK. That authorship is
+disclosed here. EmbodiK is not the organizing subject of the benchmark.
 
-## Scope of the CPU MVP
-
-CPU only. Libraries:
-
-| Library | Role | Ranking category |
-|---|---|---|
-| EmbodiK 0.26.0 | Prioritized whole-body IK | QP-WBC |
-| mink 1.5.0 | Differential IK on MuJoCo | QP-WBC |
-| pink 4.4.0 (`pin-pink`) | Differential IK on Pinocchio | QP-WBC |
-| PlaCo 0.13.0 | QP kinematics | QP-WBC |
-| PyRoki (git pin) | Nonlinear least-squares IK | Single-shot IK |
-| DLS / LM on Pinocchio | Floor baseline, no QP | QP-WBC floor, also iterated single-shot |
-
-Robots: Franka Panda and Unitree G1. Talos is optional.
-
-Success thresholds default to **1 mm** position and **0.01 rad** orientation. The independent judge re-scores every logged configuration with Pinocchio FK, MuJoCo collision distances, and the shared tolerances. A library never grades its own output.
-
-## Ranking rules
-
-Results are ranked only inside one category:
-
-1. Single-shot IK
-2. QP-WBC
-3. Trajectory optimization
-4. Batched GPU / learned
-
-Batch throughput is never compared against single-query latency. JIT / compile time is reported separately and excluded from steady-state solve time. Each library is first run with recommended settings; a tuned column is published beside it after a held-out tuning set, never on the evaluation set. A solver is never rewarded for ignoring a constraint that the others enforce: the judge still checks joint limits, velocity limits, collisions, and CoM. Tables lead with tail metrics (p95 time, high-percentile error, violation counts), then medians.
-
-The QP solver is recorded as its own variable (`daqp`, `quadprog`, `qpmad`, `osqp`, `proxqp`, `none`, …).
-
-## Layout
-
-```text
-wbc-ik-bench/
-|-- LICENSE, NOTICE, CITATION.cff
-|-- pyproject.toml, pixi.toml
-|-- envs/cpu, envs/gpu-jax, envs/gpu-curobo, envs/gpu-embodik
-|-- robots/          canonical URDF + MJCF, source commits, frame map
-|-- tasks/           YAML task specs
-|-- problems/        seeded target sets
-|-- src/wbc_ik_bench/
-|   |-- adapters/    one adapter per library
-|   |-- judge.py     independent FK, limits, collision, CoM
-|   |-- runner.py    timing, warm-up, repeats
-|   |-- schema.py    results schema + validation
-|   `-- report.py    tables and figures
-|-- results/<run_id>/
-|-- reports/
-|-- scripts/
-`-- tests/
-```
-
-## Adapter interface
-
-```python
-class Adapter(Protocol):
-    name: str
-    version: str
-    device: str                      # "cpu" | "cuda"
-    qp_solver: str
-    def load(self, robot: RobotSpec, task: TaskSpec, config: dict) -> None: ...
-    def reset(self, q0: np.ndarray) -> None: ...
-    def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult: ...
-    def solve_batch(self, q0: np.ndarray, targets: dict, dt: float) -> BatchResult: ...
-    def capabilities(self) -> dict: ...
-```
-
-The runner owns timing, warm-up, and logging. Adapters only translate targets and call the library. One process per library environment is supported so dependency clashes stay isolated.
-
-## Install (CPU)
-
-Python 3.11 or 3.12.
+## Quick start
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -U pip
 python -m pip install -e ".[dev,judge,report]"
 python -m pip install -r envs/cpu/requirements.txt
+wbcbench list
+wbcbench run --suite core-v0 --solver mink
+wbcbench report results/<run_id>
 ```
 
-PyRoki is not on PyPI. Install it in the isolated JAX env and pin both commits:
+## Tasks and suites
 
-```bash
-python -m pip install -r envs/gpu-jax/requirements.txt
-python -m pip install "jaxls @ git+https://github.com/brentyi/jaxls.git@50a58be88c5ef74532f09e3f55268b4f02c490e3"
-python -m pip install "pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"
-```
+Tasks have versioned ids such as `reach/panda-v0` and `wholebody/g1-bimanual-v0`.
+Each task is a declarative YAML spec: robot, scene, targets, constraints,
+tolerances, and seeds.
 
-## Fairness protocol
+| Suite | Status | Contents |
+|---|---|---|
+| `core-v0` | active | Panda/G1 reach, G1 whole-body, Panda limits |
+| `tracking-v0` | active | Panda circle, line, figure-eight |
+| `collision-v0` | active | Panda boxes, G1 self-collision |
+| `gpu-batch-v0` | planned | GPU / JAX batch track |
+| `retarget-v0` | planned | Motion tracking and retargeting |
 
-- One shared success tolerance per task, applied by the judge. Default band: 1 mm / 0.01 rad.
-- Differential IK libraries share `dt`, step budget, and the convergence rule.
-- Warm-start tracking and cold-start one-shot are reported separately.
-- Time the solve call plus minimal input conversion. Exclude rendering, logging, and first-call JIT/compile.
-- Pin CPU threads (`OMP_NUM_THREADS`, `MKL_NUM_THREADS`, and library pools).
-- Lock every dependency and record library versions and commits in the run manifest.
-- Collision checks use one shared geometry: MuJoCo distances on the canonical MJCF.
-- Public robot models only. This repo does not redistribute LAFAN1 or other NC-ND data.
-- MJCF/URDF FK discrepancy is published in `robots/fk_parity.json` before any timing run.
+Task cards live in `docs/tasks/`. How to add a task or solver is in
+[CONTRIBUTING.md](CONTRIBUTING.md). Fairness rules are in
+[docs/fairness.md](docs/fairness.md).
 
-## CI
+## Solvers
 
-GitHub Actions runs CPU smoke tests only: lint, schema checks, FK parity, a tiny T1 Panda set, judge execution, and results validation. GPU jobs are out of MVP CI.
+Built-in CPU adapters: DLS/LM floor, EmbodiK, mink, pink, PlaCo, PyRoki.
+Third parties register a class under the `wbcbench.solvers` entry-point group.
+Each adapter declares capabilities. The runner skips unsupported tasks and
+reports them as N/A, never as failures.
+
+Ranking categories stay separate: single-shot IK, QP-WBC, trajectory
+optimization, and batched GPU/learned. Batch throughput is never compared
+against single-query latency. The QP solver is its own column. JIT/compile
+time is reported separately. Recommended settings are the default; a tuned
+column is published only after held-out tuning.
+
+## Robots
+
+Canonical models are public URDF + MJCF pairs from robot_descriptions sources
+and MuJoCo Menagerie, stored with source commits. FK consistency between MJCF
+and URDF is published in `robots/fk_parity.json`. Panda and G1 are the CPU MVP
+robots. Talos is optional.
+
+Success thresholds default to **1 mm** and **0.01 rad**. The independent judge
+re-scores every logged configuration.
+
+## CPU MVP libraries
+
+| Solver | Category | QP solver |
+|---|---|---|
+| DLS/LM on Pinocchio | QP-WBC floor | none |
+| EmbodiK 0.26.0 | QP-WBC | native |
+| mink 1.5.0 | QP-WBC | daqp |
+| pink 4.4.0 | QP-WBC | quadprog |
+| PlaCo 0.13.0 | QP-WBC | qpmad |
+| PyRoki (git pin) | single-shot IK | jaxls |
 
 ## License
 

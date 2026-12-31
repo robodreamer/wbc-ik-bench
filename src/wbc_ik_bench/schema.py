@@ -154,6 +154,7 @@ ROW_SCHEMA: dict[str, Any] = {
         "mode": {"enum": ["one_shot", "tracking"]},
         "constraint_ignored": {"type": "boolean"},
         "peak_rss_bytes": {"type": ["integer", "null"]},
+        "suite": {"type": "string"},
     },
 }
 

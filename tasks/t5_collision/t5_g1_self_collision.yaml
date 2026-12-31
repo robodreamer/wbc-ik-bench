@@ -1,4 +1,6 @@
+id: collision/g1-self-v0
 name: t5_g1_self_collision
+suite: collision-v0
 robot: g1
 category: qp_wbc
 mode: one_shot

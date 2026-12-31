@@ -41,7 +41,19 @@ cpu = [
 ]
 
 [project.scripts]
+wbcbench = "wbc_ik_bench.cli:main"
 wbc-ik-bench = "wbc_ik_bench.cli:main"
+
+[project.entry-points."wbcbench.solvers"]
+dls = "wbc_ik_bench.adapters.dls:DlsAdapter"
+embodik = "wbc_ik_bench.adapters.embodik_adapter:EmbodiKAdapter"
+mink = "wbc_ik_bench.adapters.mink_adapter:MinkAdapter"
+pink = "wbc_ik_bench.adapters.pink_adapter:PinkAdapter"
+placo = "wbc_ik_bench.adapters.placo_adapter:PlacoAdapter"
+pyroki = "wbc_ik_bench.adapters.pyroki_adapter:PyrokiAdapter"
+
+[tool.setuptools]
+include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]

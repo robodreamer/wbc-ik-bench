@@ -33,8 +33,10 @@ jobs:
       - name: Schema and interface tests
         run: pytest tests/test_schema.py
 
-      - name: FK parity and judge
+      - name: FK parity, judge, registry, adapters, runner
         run: |
           if [ -f tests/test_fk_parity.py ]; then pytest tests/test_fk_parity.py tests/test_judge.py tests/test_robot_layout.py; fi
+          if [ -f tests/test_registry.py ]; then pytest tests/test_registry.py; fi
           if [ -f tests/test_adapters_smoke.py ]; then pytest tests/test_adapters_smoke.py; fi
           if [ -f tests/test_runner_smoke.py ]; then pytest tests/test_runner_smoke.py; fi
+          wbcbench list tasks

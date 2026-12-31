@@ -1,4 +1,6 @@
+id: tracking/panda-line-v0
 name: t3_panda_line
+suite: tracking-v0
 robot: panda
 category: qp_wbc
 mode: tracking
