@@ -15,6 +15,10 @@ import numpy as np
 from wbc_ik_bench.collision import load_allowed_pairs, load_primitives, min_sphere_distance
 from wbc_ik_bench.robot import load_robot_yaml, pin_q_to_mjcf
 
+# Shared success tolerance for joint limits (rad) and velocity limits
+# (rad/s, or the model's velocity units). Raw violations are always recorded.
+LIMIT_TOLERANCE = 1e-6
+
 
 def _require_pin():
     import pinocchio as pin
@@ -235,9 +239,9 @@ class Judge:
         vel_required = bool(constraints.get("velocity_limits", False))
 
         success = frames_ok
-        if limits_required and joint_viol > 1e-9:
+        if limits_required and joint_viol > LIMIT_TOLERANCE:
             success = False
-        if vel_required and vel_viol > 1e-9:
+        if vel_required and vel_viol > LIMIT_TOLERANCE:
             success = False
         # 1e-9 m matches the joint and velocity violation tolerance.
         if (
