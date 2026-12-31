@@ -1,0 +1,10 @@
+id: core-v0
+version: 0
+status: active
+description: CPU MVP core suite. Single-shot reach, limits, and G1 whole-body tasks.
+tasks:
+  - reach/panda-v0
+  - reach/g1-left-arm-v0
+  - wholebody/g1-bimanual-v0
+  - wholebody/g1-conflict-v0
+  - limits/panda-v0

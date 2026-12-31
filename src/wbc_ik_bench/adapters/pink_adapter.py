@@ -1,0 +1,88 @@
+"""pink adapter. Loads the canonical URDF through Pinocchio."""
+
+from __future__ import annotations
+
+import numpy as np
+
+from wbc_ik_bench.adapters.base import AdapterNotAvailable, RobotSpec, StepResult, TaskSpec
+from wbc_ik_bench.adapters.common import CpuAdapterBase, as_pose_targets, load_pin_model
+
+
+class PinkAdapter(CpuAdapterBase):
+    name = "pink"
+    device = "cpu"
+    qp_solver = "quadprog"
+
+    def __init__(self) -> None:
+        super().__init__()
+        try:
+            import pink
+            from pink.tasks import ComTask, FrameTask, PostureTask
+        except ImportError as exc:
+            raise AdapterNotAvailable(f"pink import failed: {exc}") from exc
+        self.pink = pink
+        self.FrameTask = FrameTask
+        self.PostureTask = PostureTask
+        self.ComTask = ComTask
+        self.version = getattr(pink, "__version__", "unknown")
+
+    def load(self, robot: RobotSpec, task: TaskSpec, config: dict) -> None:
+        self.robot = robot
+        self.task = task
+        self.config = config
+        self.qp_solver = str(config.get("qp_solver", "quadprog"))
+        _, self.model, self.data = load_pin_model(robot)
+        settings = config.get("settings", "recommended")
+        posture_cost = 1e-3 if settings == "recommended" else 1e-2
+        self.frame_tasks = {}
+        for key in task.frames:
+            frame = robot.ee_frames.get(key, key)
+            self.frame_tasks[key] = self.FrameTask(
+                frame, position_cost=1.0, orientation_cost=1.0
+            )
+        self.posture = self.PostureTask(cost=posture_cost)
+        self.com_task = None
+        if task.constraints.get("com_support") and robot.name == "g1":
+            self.com_task = self.ComTask(cost=1e-1)
+
+    def reset(self, q0: np.ndarray) -> None:
+        super().reset(q0)
+        self.configuration = self.pink.Configuration(self.model, self.data, self.q)
+        self.posture.set_target(self.q)
+        if self.com_task is not None:
+            self.com_task.set_target_from_configuration(self.configuration)
+
+    def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult:
+        self.configuration.update(np.asarray(q, dtype=float))
+        poses = as_pose_targets(targets)
+        tasks = [self.posture]
+        for key, pose in poses.items():
+            task = self.frame_tasks.get(key)
+            if task is None:
+                continue
+            import pinocchio as pin
+
+            task.set_target(pin.SE3(pose[:3, :3], pose[:3, 3]))
+            tasks.append(task)
+        if self.com_task is not None:
+            tasks.append(self.com_task)
+        try:
+            velocity = self.pink.solve_ik(
+                self.configuration, tasks, dt, solver=self.qp_solver
+            )
+        except Exception as exc:  # noqa: BLE001
+            return StepResult(q_next=np.asarray(q, dtype=float), solver_status=f"fail:{exc}")
+        self.configuration.integrate_inplace(velocity, dt)
+        return StepResult(
+            q_next=np.asarray(self.configuration.q, dtype=float).reshape(-1),
+            solver_status="ok",
+        )
+
+    def capabilities(self) -> dict:
+        return {
+            "priorities": False,
+            "collision": True,
+            "limits": True,
+            "batch": False,
+            "qp_solver": self.qp_solver,
+        }

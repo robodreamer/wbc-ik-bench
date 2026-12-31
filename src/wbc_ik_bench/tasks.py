@@ -57,8 +57,14 @@ def task_spec_from_yaml(data: dict[str, Any]) -> TaskSpec:
 def load_task(name: str) -> TaskSpec:
     matches = list(TASKS_DIR.glob(f"*/{name}.yaml")) + list(TASKS_DIR.glob(f"{name}.yaml"))
     if not matches:
-        # allow t1_panda_reach style
-        matches = [p for p in iter_task_files() if p.stem == name]
+        for path in iter_task_files():
+            data = load_task_yaml(path)
+            if data.get("id") == name or data.get("name") == name or path.stem == name:
+                matches = [path]
+                break
     if not matches:
         raise FileNotFoundError(f"task '{name}' not found under {TASKS_DIR}")
-    return task_spec_from_yaml(load_task_yaml(matches[0]))
+    data = load_task_yaml(matches[0])
+    spec = task_spec_from_yaml(data)
+    spec.extra["id"] = data.get("id", data["name"])
+    return spec

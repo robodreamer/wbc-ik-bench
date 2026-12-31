@@ -1,4 +1,6 @@
+id: reach/panda-v0
 name: t1_panda_reach
+suite: core-v0
 robot: panda
 category: qp_wbc
 mode: one_shot

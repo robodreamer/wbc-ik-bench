@@ -1,4 +1,6 @@
+id: collision/panda-boxes-v0
 name: t5_panda_boxes
+suite: collision-v0
 robot: panda
 category: qp_wbc
 mode: one_shot

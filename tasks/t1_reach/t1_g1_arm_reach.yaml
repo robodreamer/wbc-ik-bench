@@ -1,4 +1,6 @@
+id: reach/g1-left-arm-v0
 name: t1_g1_arm_reach
+suite: core-v0
 robot: g1
 category: qp_wbc
 mode: one_shot

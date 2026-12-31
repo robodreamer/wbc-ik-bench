@@ -1,0 +1,13 @@
+id: gpu-batch-v0
+version: 0
+status: planned
+description: >
+  Planned GPU batch track. Batch throughput is never ranked against
+  single-query latency. Not part of the CPU MVP run.
+tasks: []
+planned_solvers:
+  - pyroki
+  - embodik-gpu
+  - curobo
+  - hjcd-ik
+  - frax
