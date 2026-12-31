@@ -14,7 +14,6 @@ import numpy as np
 
 from wbc_ik_bench.robot import load_robot_yaml, pin_q_to_mjcf
 
-
 # Shared success tolerance for joint limits (rad) and velocity limits
 # (rad/s, or the model's velocity units). Raw violations are always recorded.
 LIMIT_TOLERANCE = 1e-6
