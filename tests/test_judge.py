@@ -57,6 +57,15 @@ def test_joint_limit_violation_fails_even_if_pose_matches() -> None:
     assert not result.success
 
 
+def test_home_configuration_has_no_judge_collision() -> None:
+    for robot in ("panda", "g1"):
+        judge = Judge(robot)
+        q = home_configuration_pin(load_robot_yaml(robot))
+        distance = judge._min_collision_distance(q)
+        assert distance is not None
+        assert distance >= -1e-9
+
+
 def test_tasks_load() -> None:
     task = load_task("t1_panda_reach")
     assert task.robot == "panda"

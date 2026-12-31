@@ -3,7 +3,7 @@ Copyright 2026 Andy Park
 
 This product includes software developed by Andy Park.
 
-Robot models redistributed under robots/ keep their upstream licenses.
-See robots/NOTICE.md.
+Robot models are fetched at install time and keep their upstream licenses.
+See robots/NOTICE.md. This repository does not store the mesh files.
 
 This repository does not redistribute LAFAN1 or other NC-ND motion datasets.
