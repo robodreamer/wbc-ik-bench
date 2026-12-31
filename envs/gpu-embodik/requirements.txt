@@ -1,0 +1,2 @@
+# Placeholder for the later EmbodiK GPU track. Not installed by CPU CI.
+# embodik GPU backend is experimental, CUDA-only, and fails closed with no CPU fallback.

@@ -1,0 +1,24 @@
+[workspace]
+name = "wbc-ik-bench"
+channels = ["conda-forge"]
+platforms = ["linux-64", "osx-arm64"]
+
+[dependencies]
+python = "3.12.*"
+numpy = ">=1.26"
+pyyaml = ">=6.0"
+jsonschema = ">=4.20"
+pytest = ">=8.0"
+pinocchio = ">=3.8"
+mujoco = ">=3.10"
+
+[pypi-dependencies]
+wbc-ik-bench = { path = ".", editable = true }
+embodik = "==0.26.0"
+mink = "==1.5.0"
+pin-pink = "==4.4.0"
+placo = "==0.13.0"
+
+[tasks]
+test = "pytest"
+lint = "ruff check src tests scripts"

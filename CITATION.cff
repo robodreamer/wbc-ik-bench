@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "wbc-ik-bench: a cross-library IK and whole-body IK benchmark"
+message: "If you use this benchmark, please cite it."
+type: software
+authors:
+  - family-names: Park
+    given-names: Andy
+    email: andypark.purdue@gmail.com
+license: Apache-2.0
+repository-code: "https://github.com/robodreamer/wbc-ik-bench"
+abstract: >-
+  Reproducible CPU and GPU benchmark of inverse kinematics and whole-body
+  IK libraries on shared public robot models, tasks, and an independent judge.

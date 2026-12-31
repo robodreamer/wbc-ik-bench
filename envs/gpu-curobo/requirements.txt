@@ -1,0 +1,2 @@
+# Placeholder for the later GPU track. Not installed by CPU CI.
+# cuRobo v2 requires CUDA and is out of MVP scope.
