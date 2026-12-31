@@ -112,15 +112,17 @@ class PyrokiAdapter(CpuAdapterBase):
         """Compile once per robot and target shape. Returns compile seconds."""
 
         key = self._shape_key(targets)
+        task_id = "unknown"
+        if self.task is not None:
+            task_id = str(self.task.extra.get("id", self.task.name))
         if key in self._warmed:
+            # Same robot and target shape: compile time belongs to the first task.
+            self.jit_by_task.setdefault(task_id, 0.0)
             return 0.0
         t0 = time.perf_counter()
         self._solve_once(np.asarray(q, dtype=float), targets)
         elapsed = time.perf_counter() - t0
         self._warmed.add(key)
-        task_id = "unknown"
-        if self.task is not None:
-            task_id = str(self.task.extra.get("id", self.task.name))
         self.jit_by_task[task_id] = elapsed
         self.jit_compile_time_s = elapsed
         return elapsed
