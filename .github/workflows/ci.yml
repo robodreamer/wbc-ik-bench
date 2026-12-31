@@ -26,6 +26,7 @@ jobs:
           python -m pip install -U pip
           python -m pip install -e ".[dev,judge,report]"
           python -m pip install -r envs/cpu/requirements.txt
+          python scripts/fetch_robots.py
 
       - name: Lint
         run: ruff check src tests scripts

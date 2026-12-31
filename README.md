@@ -17,7 +17,7 @@ CPU only. Libraries:
 | PyRoki (git pin) | Nonlinear least-squares IK | Single-shot IK |
 | DLS / LM on Pinocchio | Floor baseline, no QP | QP-WBC floor, also iterated single-shot |
 
-Robots: Franka Panda and Unitree G1. Talos is optional.
+Robots: Franka Panda and Unitree G1. Run `python scripts/fetch_robots.py` before tests.
 
 Success thresholds default to **1 mm** position and **0.01 rad** orientation. The independent judge re-scores every logged configuration with Pinocchio FK, MuJoCo collision distances, and the shared tolerances. A library never grades its own output.
 
