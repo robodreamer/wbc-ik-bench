@@ -12,7 +12,8 @@ core runner.
    tolerances, `dt`, step budget, and seeds.
 3. Add the task id to a suite file under `suites/`, or create a new versioned
    suite.
-4. Add a task card under `docs/tasks/<id>.md`.
+4. Add a task card under `docs/tasks/`. Replace `/` in the task id with `-`,
+   for example `reach/panda-cold-v0` becomes `docs/tasks/reach-panda-cold-v0.md`.
 5. Generate or commit the seeded problem file under `problems/`.
 6. Run `wbcbench list tasks` and `pytest`.
 
@@ -23,6 +24,9 @@ Required task fields: `id`, `robot`, `frames`, `constraints`, tolerances, `dt`,
 
 1. Implement the adapter protocol in `src/wbc_ik_bench/adapters/base.py`:
    `load`, `reset`, `step`, `solve_batch`, `capabilities`.
+   Start from the template adapter in
+   `src/wbc_ik_bench/adapters/template.py`. The contract test is
+   `tests/test_template_adapter.py`.
 2. Declare capabilities honestly: `priorities`, `collision`, `limits`, `batch`,
    `device`. The runner skips unsupported tasks and records them as N/A, never
    as failures.

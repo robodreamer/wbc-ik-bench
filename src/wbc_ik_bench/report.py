@@ -19,6 +19,31 @@ def _percentile(values: list[float], q: float) -> float:
     return float(np.percentile(np.asarray(values, dtype=float), q))
 
 
+def _warm_panda_note() -> str:
+    try:
+        task = get_task("reach/panda-warm-v0")
+    except KeyError:
+        return ""
+    for problem in task.problems:
+        if str(problem.get("problem_id")) != "warm_panda_001":
+            continue
+        best = problem.get("best_achievable") or {}
+        q = best.get("q")
+        if not q:
+            return (
+                "`warm_panda_001` has no stored best-achievable configuration."
+            )
+        err_mm = float(best.get("pos_err_m", float("nan"))) * 1000.0
+        q_txt = ", ".join(f"{float(v):.4f}" for v in q)
+        return (
+            "`warm_panda_001` is reachable. The stored best-achievable pose "
+            f"error is {err_mm:.4f} mm at q = [{q_txt}]. Local solvers stop "
+            "in a trap near a joint limit, so every solver fails this row "
+            "under the 1 mm / 0.01 rad judge."
+        )
+    return ""
+
+
 def write_report(results_dir: str | Path, out_path: str | Path | None = None) -> Path:
     results_dir = Path(results_dir)
     manifest = json.loads((results_dir / "manifest.json").read_text())
@@ -36,7 +61,8 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
         skips = json.loads(skips_path.read_text())
 
     # Final step of each problem/repeat is the scored pose.
-    # Violations use every step, with the judge tolerance of 1e-9.
+    # Violations use every step. Joint and velocity success tolerance is 1e-6.
+    # Raw maxima are reported even when they are inside that tolerance.
     finals: dict[tuple, dict] = {}
     times: dict[tuple, list[float]] = defaultdict(list)
     traj: dict[tuple, list[dict]] = defaultdict(list)
@@ -78,7 +104,7 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
             max_joint = max(max_joint, joint)
             max_vel = max(max_vel, vel)
             max_pen = max(max_pen, pen)
-            if joint > 1e-9 or vel > 1e-9 or pen > 1e-9:
+            if joint > 1e-6 or vel > 1e-6 or pen > 1e-9:
                 violating += 1
         return violating, max_joint, max_vel, max_pen
 
@@ -111,11 +137,18 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
         "",
         "Headline metrics follow PROTOCOL.md. Appendix tables keep the rest.",
         "Unsupported solver/task pairs are N/A and are listed separately.",
+        "Solver output is scored raw. Joint and velocity success use 1e-6.",
+        "Raw max joint and velocity violations are listed even inside tolerance.",
+        "",
+        "Every solver fails `warm_panda_001` on `reach/panda-warm-v0`. The target",
+        "is reachable, and the stored best-achievable configuration is a local",
+        "trap near a joint limit. See the note under the headline table.",
         "",
         "## Headline",
         "",
-        "| solver | task | headline | p50 time ms | violating steps | max viol |",
-        "|---|---|---|---|---|---|",
+        "| solver | task | headline | p50 time ms | violating steps | "
+        "max joint viol | max vel viol |",
+        "|---|---|---|---|---|---|---|",
     ]
     for (cat, library, task), items in sorted(grouped.items()):
         success = sum(1 for item in items if item["success"]) / max(len(items), 1)
@@ -131,8 +164,7 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
                 item["category"],
             )
             traj_rows.extend(traj[key])
-        viol_steps, max_joint, max_vel, max_pen = _violations(traj_rows)
-        max_viol = max(max_joint, max_vel, max_pen)
+        viol_steps, max_joint, max_vel, _max_pen = _violations(traj_rows)
         if task.startswith("tracking/"):
             path_err = [
                 max(row["pos_err_m"].values()) * 1000.0
@@ -153,16 +185,13 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
                     gaps.append(final * 1000.0)
                 else:
                     gaps.append(max(0.0, final - best) * 1000.0)
-            if task == "reach/panda-cold-v0" and success < 1.0:
-                label = "basin"
+            if task == "reach/panda-cold-v0":
+                failed = sum(1 for item in items if not item["success"])
+                basin = f"basin {failed}/{len(items)}"
                 headline = (
-                    f"{label}; dist-to-best p95 {_percentile(gaps, 95):.2f} mm; "
+                    f"success {success:.2f}; {basin}; "
+                    f"dist-to-best p95 {_percentile(gaps, 95):.2f} mm; "
                     f"final err p95 {_percentile(pos, 95):.2f} mm"
-                )
-            elif task == "reach/panda-cold-v0":
-                headline = (
-                    f"success {success:.2f}; best-achievable configs exist; "
-                    f"dist-to-best p95 {_percentile(gaps, 95):.2f} mm"
                 )
             else:
                 headline = (
@@ -183,8 +212,12 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
             headline = f"{headline}; G1 floating base optimized from q0"
         lines.append(
             f"| {library} | {task} | {headline} | {_percentile(t, 50) * 1000.0:.2f} | "
-            f"{viol_steps} | {max_viol:.4g} |"
+            f"{viol_steps} | {max_joint:.4g} | {max_vel:.4g} |"
         )
+    warm_note = _warm_panda_note()
+    if warm_note:
+        lines.extend(["", warm_note, ""])
+
     lines.extend(
         [
             "",

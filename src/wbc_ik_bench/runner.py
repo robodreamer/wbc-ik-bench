@@ -12,7 +12,6 @@ from typing import Any
 
 import numpy as np
 
-from wbc_ik_bench.adapters.common import clip_to_limits
 from wbc_ik_bench.constants import LIBRARY_CATEGORIES
 from wbc_ik_bench.hardware import collect_hardware, thread_settings
 from wbc_ik_bench.judge import Judge
@@ -157,8 +156,6 @@ def run_benchmark(
                             max(0.0, float(step_time) - float(bare)) if bare is not None else None
                         )
                         q = np.asarray(result.q_next, dtype=float).reshape(-1)
-                        # Same clip for every adapter, before the judge scores.
-                        q = clip_to_limits(judge.model, q)
                         scored = judge.score(
                             q,
                             targets,

@@ -32,6 +32,22 @@ problems:
     - 0.0
     - 1.0
   reachable: true
+  best_achievable:
+    pos_err_m: 1.0477500027681816e-16
+    ori_err_rad: 0.0
+    q:
+    - -2.5963214886241732
+    - 0.8027711089016756
+    - 0.6890576165785746
+    - -3.0007649411200457
+    - 1.8268629263582816
+    - 3.535008294096214
+    - 0.5354294747157343
+    - 0.04
+    - 0.04
+    seeds: 302
+    converged: 104
+    method: bounded least squares, random seeds plus the problem q0
 - problem_id: warm_panda_001
   q0:
   - 1.3068911161794774
@@ -62,6 +78,22 @@ problems:
     - 0.0
     - 1.0
   reachable: true
+  best_achievable:
+    pos_err_m: 5.828670879282072e-16
+    ori_err_rad: 0.0
+    q:
+    - -0.1979580447208596
+    - 0.06103105957999002
+    - -2.5934380731651863
+    - -0.9427976451797833
+    - -0.2173817436115881
+    - 3.4715452031179974
+    - 1.3194004196336688
+    - 0.04
+    - 0.04
+    seeds: 302
+    converged: 148
+    method: bounded least squares, random seeds plus the problem q0
 - problem_id: warm_panda_002
   q0:
   - 1.3077959052399595
@@ -92,3 +124,19 @@ problems:
     - 0.0
     - 1.0
   reachable: true
+  best_achievable:
+    pos_err_m: 7.850462293418876e-17
+    ori_err_rad: 0.0
+    q:
+    - 1.3579131510162816
+    - -1.1616775375390394
+    - 1.9516515726339378
+    - -1.4616868956039057
+    - -1.0625270360371313
+    - 1.6577808166161216
+    - -2.7330809656567316
+    - 0.04
+    - 0.04
+    seeds: 302
+    converged: 136
+    method: bounded least squares, random seeds plus the problem q0

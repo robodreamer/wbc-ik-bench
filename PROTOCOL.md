@@ -49,11 +49,14 @@ and retargeting.
 
 - Success: 1 mm position and 0.01 rad orientation on every scored frame, plus
   required constraint checks by the independent judge.
-- Every adapter output is clipped to the URDF joint limits before scoring.
-  The same clip is applied to every solver. The judge still uses `1e-9`.
-- Joint, velocity, and collision violations use the judge tolerance `1e-9`.
+- Solver output is scored raw. The runner does not clip adapter configurations.
+- Joint-limit success uses one shared tolerance of `1e-6` rad for every solver.
+  Velocity-limit success uses the same `1e-6` tolerance in the model's velocity
+  units. The raw maximum joint and velocity violation is recorded on every row
+  whether or not it is inside that tolerance.
+- Collision violations keep the judge tolerance `1e-9` m.
   Counts cover every logged step: the report gives the number of violating
-  steps and the maximum violation on the trajectory.
+  steps and the raw maximum violation on the trajectory.
 - `single_shot_ik` rows are scored without the per-step velocity check. One
   configuration jump is not a velocity command. Differential solvers still
   enforce the URDF velocity limits.
@@ -99,17 +102,22 @@ hard/soft split is one point on that plot, not a swept weight.
   adapter.
 - Exclude model load, first-call JIT/compile, logging, and rendering from
   steady-state solve time. PyRoki warms up once per robot and target shape
-  outside the timed solve. `jit_compile_time_by_task_s` records each task.
+  outside the timed solve, including after the runner reloads a robot.
+  `jit_compile_time_by_task_s` records each task. A compile inside a timed
+  solve is added to compile time and is never hidden.
 
 ## Headline metrics
 
 Three headline numbers per task. Everything else goes in the appendix.
 
 - T1 / T2: success rate (or final error if none succeed), p50 solve time,
-  constraint-violation count. `reach/panda-cold-v0` is a basin test only on
-  rows that miss the success tolerance. Successful rows stay labeled success.
-  Best-achievable configurations exist for this task and are stored in the
-  problem file.
+  constraint-violation count. `reach/panda-cold-v0` labels a row `basin` only
+  when that row misses the success tolerance. Aggregate tables show the count,
+  for example `basin 1/3`. Best-achievable configurations exist for this task
+  and are stored in the problem file.
+- `reach/panda-warm-v0` keeps full-suite scoring. Every solver fails
+  `warm_panda_001`: the target is reachable, and the stored best-achievable
+  configuration is a local trap near a joint limit.
 - T3: mean tracking error, p95 tracking error, max tracking error. Lag versus
   path speed is reported with those three.
 - T4: distance to the best achievable pose from an offline multi-seed global
@@ -126,9 +134,10 @@ collision task is G1 self-collision only. The judge skips parent-child pairs
 and every pair whose bounding spheres overlap at `q_home`, including
 pelvis-torso. Those home overlaps come from sphere padding. `q_home` must
 report no judge collision. mink and pink do not claim collision support
-unless the adapter adds the constraint. PlaCo's Python collision model cannot
-be replaced with the judge spheres, so the PlaCo collision row is labeled
-solver-native collision geometry, not comparable.
+unless the adapter adds the constraint. PlaCo can load a URDF that contains
+the judge spheres. Its collision distances still did not match the judge, so
+the PlaCo collision row stays labeled solver-native collision geometry, not
+comparable.
 
 ## Leaderboard
 

@@ -243,7 +243,7 @@ class Judge:
             success = False
         if vel_required and vel_viol > LIMIT_TOLERANCE:
             success = False
-        # 1e-9 m matches the joint and velocity violation tolerance.
+        # Collision keeps the 1e-9 m distance tolerance.
         if (
             collision_required
             and min_coll is not None

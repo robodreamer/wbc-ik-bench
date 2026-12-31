@@ -2,6 +2,12 @@
 
 - One shared success tolerance per task, applied by the independent judge.
   Default band: 1 mm / 0.01 rad.
+- Solver output is scored raw. The runner does not clip adapter configurations.
+- Joint-limit success uses one shared tolerance of `1e-6` rad for every solver.
+  Velocity-limit success uses the same `1e-6` tolerance in the model's velocity
+  units. The raw maximum joint and velocity violation is recorded on every row
+  whether or not it is inside that tolerance.
+- Collision checks keep the judge tolerance `1e-9` m.
 - A problem succeeds only if the judge passes. Solver status flags alone are
   not enough. Zero or non-finite outputs are failures.
 - Unsupported tasks are N/A. They are never counted as failures.
@@ -11,7 +17,7 @@
   optimization, or batched GPU/learned. Batch throughput is never compared
   against single-query latency.
 - JIT / compile time is reported separately and excluded from steady-state
-  solve time.
+  solve time. A compile inside a timed solve is recorded as compile time.
 - Recommended settings are run first. A tuned column is published only after
   tuning on a held-out set.
 - The QP solver is recorded as its own variable.

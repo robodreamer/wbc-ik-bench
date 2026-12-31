@@ -83,7 +83,7 @@ def solve_problem(judge: Judge, problem: dict, frame: str, seeds: int, seed: int
         )
         err = float(scored.pos_err_m["ee"])
         ori = float(scored.ori_err_rad["ee"])
-        if err <= 0.001 and ori <= 0.01 and scored.joint_limit_violation <= 1e-9:
+        if err <= 0.001 and ori <= 0.01 and scored.joint_limit_violation <= 1e-6:
             converged += 1
         if best is None or err < best["pos_err_m"]:
             best = {
