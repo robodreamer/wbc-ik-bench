@@ -17,4 +17,5 @@ mink==1.5.0
 pin-pink==4.4.0
 placo==0.13.0
 optuna>=3.6
+jaxtyping>=0.2
 matplotlib>=3.8

@@ -13,6 +13,7 @@ disclosed here. EmbodiK is not the organizing subject of the benchmark.
 ```bash
 python -m pip install -e ".[dev,judge,report]"
 python -m pip install -r envs/cpu/requirements.txt
+python scripts/fetch_robots.py
 wbcbench list
 wbc-ik-bench run --suite mvp
 wbc-ik-bench report results/<run_id>
@@ -51,10 +52,11 @@ column is published only after held-out tuning.
 
 ## Robots
 
-Canonical models are public URDF + MJCF pairs from robot_descriptions sources
-and MuJoCo Menagerie, stored with source commits. FK consistency between MJCF
-and URDF is published in `robots/fk_parity.json`. Panda and G1 are the CPU MVP
-robots. Talos is optional.
+Canonical models are public URDF + MJCF pairs from MuJoCo Menagerie, 
+example-robot-data, and unitree_ros. `scripts/fetch_robots.py` downloads the
+pinned commits and checks SHA-256. Meshes are not stored in git. FK consistency
+between MJCF and URDF is published in `robots/fk_parity.json`. Panda and G1 are
+the CPU MVP robots.
 
 Success thresholds default to **1 mm** and **0.01 rad**. The independent judge
 re-scores every logged configuration.

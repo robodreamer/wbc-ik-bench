@@ -10,12 +10,26 @@ import yaml
 from wbc_ik_bench.paths import ROBOTS_DIR
 
 
-def load_primitives(robot_name: str) -> list[dict[str, Any]]:
+def load_collision_spec(robot_name: str) -> dict[str, Any]:
     path = ROBOTS_DIR / robot_name / "collision_primitives.yaml"
     if not path.is_file():
-        return []
-    data = yaml.safe_load(path.read_text())
-    return list(data.get("primitives") or [])
+        return {}
+    data = yaml.safe_load(path.read_text()) or {}
+    return data
+
+
+def load_primitives(robot_name: str) -> list[dict[str, Any]]:
+    return list(load_collision_spec(robot_name).get("primitives") or [])
+
+
+def load_allowed_pairs(robot_name: str) -> set[tuple[str, str]]:
+    """Pairs excluded from the judge distance, stored undirected."""
+
+    pairs = set()
+    for item in load_collision_spec(robot_name).get("allowed_pairs") or []:
+        a, b = str(item[0]), str(item[1])
+        pairs.add(tuple(sorted((a, b))))
+    return pairs
 
 
 def min_sphere_distance(

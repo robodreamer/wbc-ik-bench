@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 from wbc_ik_bench.paths import REPORTS_DIR
+from wbc_ik_bench.registry import get_task
 
 
 def _percentile(values: list[float], q: float) -> float:
@@ -21,7 +23,10 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
     results_dir = Path(results_dir)
     manifest = json.loads((results_dir / "manifest.json").read_text())
     rows = []
-    with (results_dir / "rows.jsonl").open() as handle:
+    plain = results_dir / "rows.jsonl"
+    gz_path = results_dir / "rows.jsonl.gz"
+    handle = plain.open() if plain.is_file() else gzip.open(gz_path, "rt")
+    with handle:
         for line in handle:
             if line.strip():
                 rows.append(json.loads(line))
@@ -30,15 +35,52 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
     if skips_path.is_file():
         skips = json.loads(skips_path.read_text())
 
-    # Final step of each problem/repeat is the scored outcome.
+    # Final step of each problem/repeat is the scored pose.
+    # Violations use every step, with the judge tolerance of 1e-9.
     finals: dict[tuple, dict] = {}
     times: dict[tuple, list[float]] = defaultdict(list)
+    traj: dict[tuple, list[dict]] = defaultdict(list)
     for row in rows:
         key = (row["library"], row["task"], row["problem_id"], row["repeat"], row["category"])
         times[key].append(float(row["solve_time_s"]))
+        traj[key].append(row)
         prev = finals.get(key)
         if prev is None or row["step"] >= prev["step"]:
             finals[key] = row
+
+    best_cache: dict[str, dict[str, float]] = {}
+
+    def _best_error(task_id: str, problem_id: str) -> float | None:
+        if task_id not in best_cache:
+            try:
+                task = get_task(task_id)
+            except KeyError:
+                best_cache[task_id] = {}
+            else:
+                found = {}
+                for problem in task.problems:
+                    best = problem.get("best_achievable") or {}
+                    if "pos_err_m" in best:
+                        found[str(problem.get("problem_id"))] = float(best["pos_err_m"])
+                best_cache[task_id] = found
+        return best_cache[task_id].get(problem_id)
+
+    def _violations(items: list[dict]) -> tuple[int, float, float, float]:
+        violating = 0
+        max_joint = 0.0
+        max_vel = 0.0
+        max_pen = 0.0
+        for item in items:
+            joint = float(item["joint_limit_violation"])
+            vel = float(item["velocity_limit_violation"])
+            coll = item.get("min_collision_distance")
+            pen = 0.0 if coll is None else max(0.0, -float(coll))
+            max_joint = max(max_joint, joint)
+            max_vel = max(max_vel, vel)
+            max_pen = max(max_pen, pen)
+            if joint > 1e-9 or vel > 1e-9 or pen > 1e-9:
+                violating += 1
+        return violating, max_joint, max_vel, max_pen
 
     grouped: dict[tuple, list[dict]] = defaultdict(list)
     grouped_times: dict[tuple, list[float]] = defaultdict(list)
@@ -72,18 +114,25 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
         "",
         "## Headline",
         "",
-        "| solver | task | headline | p50 time ms | violations |",
-        "|---|---|---|---|---|",
+        "| solver | task | headline | p50 time ms | violating steps | max viol |",
+        "|---|---|---|---|---|---|",
     ]
     for (cat, library, task), items in sorted(grouped.items()):
         success = sum(1 for item in items if item["success"]) / max(len(items), 1)
         pos = [max(item["pos_err_m"].values()) * 1000.0 for item in items]
         t = grouped_times[(cat, library, task)]
-        viol = sum(
-            1
-            for item in items
-            if item["joint_limit_violation"] > 0 or item["velocity_limit_violation"] > 0
-        )
+        traj_rows = []
+        for item in items:
+            key = (
+                item["library"],
+                item["task"],
+                item["problem_id"],
+                item["repeat"],
+                item["category"],
+            )
+            traj_rows.extend(traj[key])
+        viol_steps, max_joint, max_vel, max_pen = _violations(traj_rows)
+        max_viol = max(max_joint, max_vel, max_pen)
         if task.startswith("tracking/"):
             path_err = [
                 max(row["pos_err_m"].values()) * 1000.0
@@ -95,12 +144,31 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
                 f"p95 {_percentile(path_err, 95):.2f} mm; "
                 f"max {max(path_err):.2f} mm"
             )
+        elif task == "reach/panda-cold-v0" or task.startswith("limits/"):
+            gaps = []
+            for item in items:
+                final = max(item["pos_err_m"].values())
+                best = _best_error(task, str(item["problem_id"]))
+                if best is None:
+                    gaps.append(final * 1000.0)
+                else:
+                    gaps.append(max(0.0, final - best) * 1000.0)
+            label = "basin" if task == "reach/panda-cold-v0" else "limits"
+            headline = (
+                f"{label}; dist-to-best p95 {_percentile(gaps, 95):.2f} mm; "
+                f"final err p95 {_percentile(pos, 95):.2f} mm"
+            )
         elif success == 0:
             headline = f"error p95 {_percentile(pos, 95):.2f} mm"
         else:
             headline = f"success {success:.2f}"
+        if library == "pyroki" and any(
+            item.get("robot") == "g1" for item in items
+        ):
+            headline = f"{headline}; G1 floating base optimized from q0"
         lines.append(
-            f"| {library} | {task} | {headline} | {_percentile(t, 50) * 1000.0:.2f} | {viol} |"
+            f"| {library} | {task} | {headline} | {_percentile(t, 50) * 1000.0:.2f} | "
+            f"{viol_steps} | {max_viol:.4g} |"
         )
     lines.extend(
         [

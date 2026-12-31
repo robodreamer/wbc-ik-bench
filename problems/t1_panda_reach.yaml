@@ -41,6 +41,22 @@ problems:
     - 0.0
     - 1.0
   reachable: true
+  best_achievable:
+    pos_err_m: 6.359601310784502e-17
+    ori_err_rad: 0.0
+    q:
+    - -1.7537570063527648
+    - 0.8269034553397503
+    - -0.6083692563134607
+    - -2.996497431240665
+    - -1.6736895023527985
+    - 3.4495169340873386
+    - -2.841963363739705
+    - 0.04
+    - 0.04
+    seeds: 302
+    converged: 90
+    method: bounded least squares, random seeds plus the problem q0
 - problem_id: t1_panda_001
   q0:
   - 0.0
@@ -81,6 +97,22 @@ problems:
     - 0.0
     - 1.0
   reachable: true
+  best_achievable:
+    pos_err_m: 3.520037342161262e-15
+    ori_err_rad: 0.0
+    q:
+    - -0.21272153686366077
+    - -0.9582864624107502
+    - -0.4137452297747115
+    - -1.088448995361689
+    - -2.8167500296100974
+    - 2.6381741173273534
+    - 1.676002010394885
+    - 0.04
+    - 0.04
+    seeds: 302
+    converged: 196
+    method: bounded least squares, random seeds plus the problem q0
 - problem_id: t1_panda_002
   q0:
   - 0.0
@@ -121,3 +153,19 @@ problems:
     - 0.0
     - 1.0
   reachable: true
+  best_achievable:
+    pos_err_m: 1.2412670766236366e-16
+    ori_err_rad: 0.0
+    q:
+    - -1.7061395940887332
+    - 1.4939882856103268
+    - -1.4784994968636742
+    - -1.4924552574568775
+    - -0.6720870352708119
+    - 1.857696211473472
+    - -2.8592576289660467
+    - 0.04
+    - 0.04
+    seeds: 302
+    converged: 123
+    method: bounded least squares, random seeds plus the problem q0

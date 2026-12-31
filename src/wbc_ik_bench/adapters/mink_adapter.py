@@ -5,8 +5,42 @@ from __future__ import annotations
 import numpy as np
 
 from wbc_ik_bench.adapters.base import AdapterNotAvailable, RobotSpec, StepResult, TaskSpec
-from wbc_ik_bench.adapters.common import CpuAdapterBase, as_pose_targets
+from wbc_ik_bench.adapters.common import CpuAdapterBase, as_pose_targets, load_pin_model
 from wbc_ik_bench.robot import mjcf_q_to_pin, pin_q_to_mjcf
+
+# Panda MJCF joint names differ from the URDF names that carry velocity limits.
+_PANDA_MJCF_TO_PIN = {
+    "joint1": "panda_joint1",
+    "joint2": "panda_joint2",
+    "joint3": "panda_joint3",
+    "joint4": "panda_joint4",
+    "joint5": "panda_joint5",
+    "joint6": "panda_joint6",
+    "joint7": "panda_joint7",
+    "finger_joint1": "panda_finger_joint1",
+    "finger_joint2": "panda_finger_joint2",
+}
+
+
+def _urdf_velocity_limits(robot: RobotSpec, mj_model) -> dict[str, float]:
+    import mujoco
+
+    _, model, _ = load_pin_model(robot)
+    pin_limits = {}
+    for joint_id in range(1, model.njoints):
+        idx_v = int(model.idx_vs[joint_id])
+        pin_limits[str(model.names[joint_id])] = float(model.velocityLimit[idx_v])
+    limits = {}
+    for joint_id in range(mj_model.njnt):
+        if mj_model.jnt_type[joint_id] == mujoco.mjtJoint.mjJNT_FREE:
+            continue
+        mj_name = mujoco.mj_id2name(mj_model, mujoco.mjtObj.mjOBJ_JOINT, joint_id)
+        pin_name = _PANDA_MJCF_TO_PIN.get(mj_name, mj_name)
+        limit = pin_limits.get(pin_name)
+        if limit is None or not np.isfinite(limit) or limit <= 0:
+            continue
+        limits[mj_name] = float(limit)
+    return limits
 
 
 class MinkAdapter(CpuAdapterBase):
@@ -34,7 +68,15 @@ class MinkAdapter(CpuAdapterBase):
         self.configuration = self.mink.Configuration(self.model)
         settings = config.get("settings", "recommended")
         tune = config.get("tune") or {}
-        posture_cost = float(tune.get("posture_cost", 1e-2 if settings == "recommended" else 5e-3))
+        # mink examples/arm_panda.py and arm_iiwa.py use PostureTask cost 1e-2
+        # against frame costs of 1.0. The tutorial's 0.1 is a stronger bias.
+        posture_cost = float(tune.get("posture_cost", 1e-2 if settings == "recommended" else 1e-3))
+        self.resolved = {
+            "posture_cost": posture_cost,
+            "posture_source": "https://github.com/kevinzakka/mink/blob/main/examples/arm_panda.py",
+            "velocity_limits": "URDF velocity limits, not a uniform 10 rad/s",
+        }
+        self.config["resolved"] = self.resolved
         top_weight = float(config.get("top_weight", 1.0))
         lower_weight = float(config.get("lower_weight", 1.0))
         self.frame_tasks = {}
@@ -48,14 +90,7 @@ class MinkAdapter(CpuAdapterBase):
         self.posture = self.mink.PostureTask(self.model, cost=posture_cost)
         self.limits = [
             self.mink.ConfigurationLimit(self.model),
-            self.mink.VelocityLimit(
-                self.model,
-                {
-                    self.mujoco.mj_id2name(self.model, self.mujoco.mjtObj.mjOBJ_JOINT, i): 10.0
-                    for i in range(self.model.njnt)
-                    if self.model.jnt_type[i] != self.mujoco.mjtJoint.mjJNT_FREE
-                },
-            ),
+            self.mink.VelocityLimit(self.model, _urdf_velocity_limits(robot, self.model)),
         ]
 
     def reset(self, q0: np.ndarray) -> None:
@@ -96,7 +131,7 @@ class MinkAdapter(CpuAdapterBase):
     def capabilities(self) -> dict:
         return {
             "priorities": False,
-            "collision": True,
+            "collision": False,
             "limits": True,
             "batch": False,
             "qp_solver": self.qp_solver,

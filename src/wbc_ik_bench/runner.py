@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import subprocess
 import time
@@ -121,6 +122,9 @@ def run_benchmark(
             t_load = time.perf_counter()
             adapter.load(robot, task, {"settings": settings})
             library_manifest[solver_name]["setup_time_s"] = time.perf_counter() - t_load
+            resolved = getattr(adapter, "resolved", None)
+            if resolved:
+                library_manifest[solver_name]["resolved_settings"] = resolved
 
             problems = task.problems[: max_problems or len(task.problems)]
             for problem in problems:
@@ -130,10 +134,17 @@ def run_benchmark(
                     q_prev = q.copy()
                     n_steps = 1 if solver_name == "pyroki" else task.max_steps
                     # Warm-up is excluded from logged solve times.
-                    if n_steps > 1:
-                        warm_targets = _targets_from_problem(problem, 0, task.mode)
+                    warm_targets = _targets_from_problem(problem, 0, task.mode)
+                    warmup = getattr(adapter, "warmup", None)
+                    if callable(warmup):
+                        warmup(q, warm_targets)
+                    elif n_steps > 1:
                         adapter.step(q, warm_targets, task.dt)
                         adapter.reset(q)
+                    score_constraints = dict(task.constraints)
+                    if single_shot:
+                        # A one-shot jump is not a per-step velocity command.
+                        score_constraints["velocity_limits"] = False
                     for step in range(n_steps):
                         targets = _targets_from_problem(problem, step, task.mode)
                         t0 = time.perf_counter()
@@ -142,7 +153,7 @@ def run_benchmark(
                         bare = result.extras.get("bare_solve_time_s")
                         solve_time = float(bare) if bare is not None else float(step_time)
                         binding_overhead = (
-                            float(step_time) - float(bare) if bare is not None else None
+                            max(0.0, float(step_time) - float(bare)) if bare is not None else None
                         )
                         q = np.asarray(result.q_next, dtype=float).reshape(-1)
                         scored = judge.score(
@@ -150,7 +161,7 @@ def run_benchmark(
                             targets,
                             position_tol_m=task.position_tol_m,
                             orientation_tol_rad=task.orientation_tol_rad,
-                            constraints=task.constraints,
+                            constraints=score_constraints,
                             q_prev=q_prev,
                             dt=task.dt,
                             check_collision=bool(task.constraints.get("collision", False)),
@@ -168,7 +179,9 @@ def run_benchmark(
                             "pos_err_m": scored.pos_err_m,
                             "ori_err_rad": scored.ori_err_rad,
                             "joint_limit_violation": scored.joint_limit_violation,
-                            "velocity_limit_violation": scored.velocity_limit_violation,
+                            "velocity_limit_violation": (
+                                0.0 if single_shot else scored.velocity_limit_violation
+                            ),
                             "min_collision_distance": scored.min_collision_distance,
                             "com_margin": scored.com_margin,
                             "solver_status": result.solver_status,
@@ -187,9 +200,14 @@ def run_benchmark(
                         if scored.success and task.mode == "one_shot" and solver_name != "pyroki":
                             break
 
-            jit = getattr(adapter, "jit_compile_time_s", None)
-            if jit:
-                library_manifest[solver_name]["jit_compile_time_s"] = float(jit)
+            jit_by_task = getattr(adapter, "jit_by_task", None)
+            if jit_by_task:
+                library_manifest[solver_name]["jit_compile_time_by_task_s"] = {
+                    key: float(value) for key, value in jit_by_task.items()
+                }
+                library_manifest[solver_name]["jit_compile_time_s"] = float(
+                    sum(float(value) for value in jit_by_task.values())
+                )
 
     manifest = {
         "schema_version": RESULTS_SCHEMA_VERSION,
@@ -213,8 +231,18 @@ def run_benchmark(
     }
     validate_manifest(manifest)
     (results_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
-    with (results_dir / "rows.jsonl").open("w") as handle:
+    with gzip.open(results_dir / "rows.jsonl.gz", "wt") as handle:
         for row in rows:
             handle.write(json.dumps(row) + "\n")
+    summary = {
+        "run_id": run_id,
+        "rows": len(rows),
+        "solvers": selected_solvers,
+        "tasks": selected_tasks,
+        "settings": settings,
+        "repeats": repeats,
+        "max_problems": max_problems,
+    }
+    (results_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     (results_dir / "skips.json").write_text(json.dumps(skips, indent=2))
     return {"run_id": run_id, "results_dir": str(results_dir), "rows": len(rows), "skips": skips}

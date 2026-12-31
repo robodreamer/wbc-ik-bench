@@ -34,7 +34,14 @@ class PinkAdapter(CpuAdapterBase):
         _, self.model, self.data = load_pin_model(robot)
         settings = config.get("settings", "recommended")
         tune = config.get("tune") or {}
+        # pink examples/arm_ur3.py and the biped README use PostureTask cost 1e-3.
         posture_cost = float(tune.get("posture_cost", 1e-3 if settings == "recommended" else 1e-2))
+        self.resolved = {
+            "posture_cost": posture_cost,
+            "posture_source": "https://github.com/stephane-caron/pink/blob/main/examples/arm_ur3.py",
+            "velocity_limits": "URDF, pink.solve_ik default ConfigurationLimit and VelocityLimit",
+        }
+        self.config["resolved"] = self.resolved
         top_weight = float(config.get("top_weight", 1.0))
         lower_weight = float(config.get("lower_weight", 1.0))
         self.frame_tasks = {}
@@ -70,22 +77,27 @@ class PinkAdapter(CpuAdapterBase):
             tasks.append(task)
         if self.com_task is not None:
             tasks.append(self.com_task)
+        import time
+
         try:
+            t0 = time.perf_counter()
             velocity = self.pink.solve_ik(
                 self.configuration, tasks, dt, solver=self.qp_solver
             )
+            bare = time.perf_counter() - t0
         except Exception as exc:  # noqa: BLE001
             return StepResult(q_next=np.asarray(q, dtype=float), solver_status=f"fail:{exc}")
         self.configuration.integrate_inplace(velocity, dt)
         return StepResult(
             q_next=np.asarray(self.configuration.q, dtype=float).reshape(-1),
             solver_status="ok",
+            extras={"bare_solve_time_s": bare},
         )
 
     def capabilities(self) -> dict:
         return {
             "priorities": False,
-            "collision": True,
+            "collision": False,
             "limits": True,
             "batch": False,
             "qp_solver": self.qp_solver,

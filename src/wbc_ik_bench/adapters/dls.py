@@ -62,6 +62,9 @@ class DlsAdapter(CpuAdapterBase):
 
         err = np.concatenate(errors)
         jac = np.vstack(jacobians)
+        import time
+
+        t0 = time.perf_counter()
         hess = jac @ jac.T
         hess.flat[:: hess.shape[0] + 1] += self.damping
         try:
@@ -78,7 +81,12 @@ class DlsAdapter(CpuAdapterBase):
 
         q_next = self.pin.integrate(self.model, q, dq)
         q_next = clip_to_limits(self.model, q_next)
-        return StepResult(q_next=np.asarray(q_next, dtype=float), solver_status="ok")
+        bare = time.perf_counter() - t0
+        return StepResult(
+            q_next=np.asarray(q_next, dtype=float),
+            solver_status="ok",
+            extras={"bare_solve_time_s": bare},
+        )
 
     def capabilities(self) -> dict:
         caps = super().capabilities()

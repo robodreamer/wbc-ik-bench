@@ -51,7 +51,11 @@ MANIFEST_SCHEMA: dict[str, Any] = {
                     "available": {"type": "boolean"},
                     "unavailable_reason": {"type": ["string", "null"]},
                     "setup_time_s": {"type": ["number", "null"]},
-                    "jit_compile_time_s": {"type": ["number", "null"]},
+                    "jit_compile_time_s": {
+                        "type": ["number", "object", "null"],
+                    },
+                    "jit_compile_time_by_task_s": {"type": ["object", "null"]},
+                    "resolved_settings": {"type": ["object", "null"]},
                 },
             },
         },
@@ -164,6 +168,15 @@ def _validator(schema: dict[str, Any]) -> Draft202012Validator:
     return Draft202012Validator(schema)
 
 
+def _open_rows(root: Path):
+    import gzip
+
+    plain = root / "rows.jsonl"
+    if plain.is_file():
+        return plain.open()
+    return gzip.open(root / "rows.jsonl.gz", "rt")
+
+
 def validate_manifest(manifest: dict[str, Any]) -> None:
     _validator(MANIFEST_SCHEMA).validate(manifest)
 
@@ -178,16 +191,18 @@ def validate_results_dir(results_dir: str | Path) -> dict[str, int]:
     root = Path(results_dir)
     manifest_path = root / "manifest.json"
     rows_path = root / "rows.jsonl"
+    rows_gz = root / "rows.jsonl.gz"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"missing manifest: {manifest_path}")
-    if not rows_path.is_file():
-        raise FileNotFoundError(f"missing rows: {rows_path}")
+    if not rows_path.is_file() and not rows_gz.is_file():
+        raise FileNotFoundError(f"missing rows: {rows_path} or {rows_gz}")
 
     manifest = json.loads(manifest_path.read_text())
     validate_manifest(manifest)
 
     n_rows = 0
-    with rows_path.open() as handle:
+    opener = _open_rows(root)
+    with opener as handle:
         for line_no, line in enumerate(handle, start=1):
             line = line.strip()
             if not line:

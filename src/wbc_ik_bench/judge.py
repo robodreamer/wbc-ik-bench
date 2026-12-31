@@ -12,7 +12,7 @@ from typing import Any
 
 import numpy as np
 
-from wbc_ik_bench.collision import load_primitives, min_sphere_distance
+from wbc_ik_bench.collision import load_allowed_pairs, load_primitives, min_sphere_distance
 from wbc_ik_bench.robot import load_robot_yaml, pin_q_to_mjcf
 
 
@@ -86,6 +86,7 @@ class Judge:
         self.mj_data = mujoco.MjData(self.mj_model)
         self.frame_map = dict(self.spec["ee_frames"])
         self.primitives = load_primitives(robot_name)
+        self.allowed_pairs = load_allowed_pairs(robot_name)
 
     def fk(self, q_pin: np.ndarray) -> dict[str, np.ndarray]:
         q_pin = np.asarray(q_pin, dtype=float).reshape(-1)
@@ -158,6 +159,8 @@ class Judge:
             for i, a in enumerate(names):
                 for b in names[i + 1 :]:
                     if parents.get(a) == b or parents.get(b) == a:
+                        continue
+                    if tuple(sorted((a, b))) in self.allowed_pairs:
                         continue
                     dist = float(
                         np.linalg.norm(filtered[a] - filtered[b]) - radii[a] - radii[b]
@@ -236,7 +239,12 @@ class Judge:
             success = False
         if vel_required and vel_viol > 1e-9:
             success = False
-        if collision_required and min_coll is not None and min_coll < collision_margin:
+        # 1e-9 m matches the joint and velocity violation tolerance.
+        if (
+            collision_required
+            and min_coll is not None
+            and (collision_margin - min_coll) > 1e-9
+        ):
             success = False
         if com_required and (com_margin is None or com_margin < 0.0):
             success = False

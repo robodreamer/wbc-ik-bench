@@ -34,3 +34,15 @@ primitives:
 - body: right_finger
   type: sphere
   radius_m: 0.04137389295658034
+allowed_pairs:
+- - hand
+  - link5
+- - hand
+  - link6
+- - left_finger
+  - right_finger
+- - link5
+  - link7
+allowed_pairs_note: Undirected pairs whose bounding spheres overlap at q_home, excluding
+  parent-child adjacency which the judge already skips. These overlaps come from sphere
+  padding, not from a contact at the home pose.
