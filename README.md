@@ -55,7 +55,7 @@ column is published only after held-out tuning.
 Canonical models are public URDF + MJCF pairs from robot_descriptions sources
 and MuJoCo Menagerie, stored with source commits. FK consistency between MJCF
 and URDF is published in `robots/fk_parity.json`. Panda and G1 are the CPU MVP
-robots. Talos is optional.
+robots.
 
 Success thresholds default to **1 mm** and **0.01 rad**. The independent judge
 re-scores every logged configuration.

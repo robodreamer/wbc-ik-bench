@@ -36,13 +36,38 @@ class PlacoAdapter(CpuAdapterBase):
         self.solver.enable_joint_limits(True)
         self.solver.enable_velocity_limits(True)
         settings = config.get("settings", "recommended")
+        tune = config.get("tune") or {}
         frame_weight = 1.0
-        posture_weight = 1e-2 if settings == "recommended" else 5e-3
+        # PlaCo regularization docs: joints task posture weight 1e-6.
+        # Humanoid example uses 1e-5. 1e-2 holds the arm short of the target.
+        # The first labeled run's 1e-2 remains available as placo_posture=legacy.
+        if config.get("placo_posture") == "legacy":
+            default_posture = 1e-2
+            posture_source = "legacy adapter value from the first labeled run"
+        elif settings == "recommended":
+            default_posture = 1e-6
+            posture_source = (
+                "https://placo.readthedocs.io/en/stable/kinematics/regularization.html "
+                "posture joints task weight 1e-6"
+            )
+        else:
+            default_posture = 1e-5
+            posture_source = "placo-examples kinematics/humanoid.py posture weight 1e-5"
+        posture_weight = float(tune.get("posture_weight", default_posture))
+        self.resolved = {
+            "frame_weight": frame_weight,
+            "posture_weight": posture_weight,
+            "posture_source": posture_source,
+            "velocity_limits": "URDF, solver.enable_velocity_limits(True)",
+        }
+        self.config["resolved"] = self.resolved
+        hard_feet = config.get("placo_split", "hard_feet") == "hard_feet"
         self.frame_tasks = {}
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
             handle = self.solver.add_frame_task(frame, np.eye(4))
-            handle.configure(key, "soft", frame_weight)
+            kind = "hard" if hard_feet and "foot" in key else "soft"
+            handle.configure(key, kind, frame_weight)
             self.frame_tasks[key] = handle
         self.posture = self.solver.add_joints_task()
         self.posture.configure("posture", "soft", posture_weight)
@@ -90,6 +115,8 @@ class PlacoAdapter(CpuAdapterBase):
             self.com_task.target_world = np.asarray(self.wrapper.com_world(), dtype=float)
 
     def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult:
+        import time
+
         self.solver.dt = float(dt)
         self._apply_q(q)
         poses = as_pose_targets(targets)
@@ -99,10 +126,16 @@ class PlacoAdapter(CpuAdapterBase):
                 continue
             handle.T_world_frame = pose
         try:
+            t0 = time.perf_counter()
             self.solver.solve(True)
+            bare = time.perf_counter() - t0
         except Exception as exc:  # noqa: BLE001
             return StepResult(q_next=np.asarray(q, dtype=float), solver_status=f"fail:{exc}")
-        return StepResult(q_next=self._read_q(), solver_status="ok")
+        return StepResult(
+            q_next=self._read_q(),
+            solver_status="ok",
+            extras={"bare_solve_time_s": bare},
+        )
 
     def capabilities(self) -> dict:
         return {
