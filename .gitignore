@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.env
+
+# Tooling
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local environments
+.pixi/
+envs/**/.venv/
+
+# Run artifacts that are regenerated
+reports/*.png
+reports/*.pdf
+!reports/.gitkeep
+
+# Editor
+.idea/
+.vscode/
+*.swp
+.DS_Store
