@@ -1,0 +1,20 @@
+name: talos
+display_name: PAL Talos
+optional: true
+floating_base: true
+urdf_needs_freeflyer: true
+urdf: urdf/talos_full.urdf
+mjcf: mjcf/talos.xml
+ee_frames:
+  left_hand: arm_left_7_link
+  right_hand: arm_right_7_link
+notes: Optional second humanoid. Not required for the CPU MVP smoke run.
+sources:
+  mjcf:
+    repo: https://github.com/google-deepmind/mujoco_menagerie
+    commit: 75baad4273c9baa79bbafd158a96098831a96b3a
+    path: pal_talos/talos.xml
+  urdf:
+    repo: https://github.com/stack-of-tasks/talos-data
+    commit: 77169405d6a48a5d3f3f75eb014209f375ff23b6
+    path: urdf/talos_full.urdf

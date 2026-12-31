@@ -103,6 +103,7 @@ python -m pip install "pyroki @ git+https://github.com/chungmin99/pyroki.git@388
 - Lock every dependency and record library versions and commits in the run manifest.
 - Collision checks use one shared geometry: MuJoCo distances on the canonical MJCF.
 - Public robot models only. This repo does not redistribute LAFAN1 or other NC-ND data.
+- MJCF/URDF FK discrepancy is published in `robots/fk_parity.json` before any timing run.
 
 ## CI
 

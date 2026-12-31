@@ -1,0 +1,16 @@
+name: t5_g1_self_collision
+robot: g1
+category: qp_wbc
+mode: one_shot
+dt: 0.01
+max_steps: 250
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [left_hand, right_hand]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: true
+  collision_margin_m: 0.0
+problem_file: t5_g1_self_collision.yaml
+notes: G1 self-collision between arms and torso. Judge uses canonical MJCF distances.

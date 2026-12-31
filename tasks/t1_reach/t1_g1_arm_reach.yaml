@@ -1,0 +1,15 @@
+name: t1_g1_arm_reach
+robot: g1
+category: qp_wbc
+mode: one_shot
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [left_hand]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: t1_g1_arm_reach.yaml
+notes: G1 left-arm reach from the stand configuration. Right arm and feet are untargeted.

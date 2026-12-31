@@ -1,0 +1,13 @@
+name: t3_panda_line
+robot: panda
+category: qp_wbc
+mode: tracking
+dt: 0.01
+max_steps: 150
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [ee]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+problem_file: t3_panda_line.yaml
