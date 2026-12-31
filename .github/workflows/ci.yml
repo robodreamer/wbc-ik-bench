@@ -45,5 +45,6 @@ jobs:
           if [ -f tests/test_fk_parity.py ]; then pytest tests/test_fk_parity.py tests/test_judge.py tests/test_robot_layout.py; fi
           if [ -f tests/test_registry.py ]; then pytest tests/test_registry.py; fi
           if [ -f tests/test_adapters_smoke.py ]; then pytest tests/test_adapters_smoke.py; fi
+          if [ -f tests/test_pyroki_reuse.py ]; then pytest tests/test_pyroki_reuse.py -s; fi
           if [ -f tests/test_runner_smoke.py ]; then pytest tests/test_runner_smoke.py; fi
           wbcbench list tasks

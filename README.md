@@ -13,6 +13,9 @@ disclosed here. EmbodiK is not the organizing subject of the benchmark.
 ```bash
 python -m pip install -e ".[dev,judge,report]"
 python -m pip install -r envs/cpu/requirements.txt
+python -m pip install "jax==0.6.2" "jaxlib==0.6.2" jaxlie yourdfpy jaxtyping
+python -m pip install "jaxls @ git+https://github.com/brentyi/jaxls.git@50a58be88c5ef74532f09e3f55268b4f02c490e3"
+python -m pip install --no-deps "pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"
 python scripts/fetch_robots.py
 wbcbench list
 wbcbench run --suite core-v0 --solver mink
