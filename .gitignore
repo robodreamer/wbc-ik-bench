@@ -34,6 +34,14 @@ robots/g1/urdf/
 robots/g1/mjcf/
 robots/talos/
 
+# Fetched robot models. Specs and license notices stay in git.
+robots/.cache/
+robots/panda/urdf/
+robots/panda/mjcf/
+robots/g1/urdf/
+robots/g1/mjcf/
+robots/talos/
+
 # Editor
 .idea/
 .vscode/
