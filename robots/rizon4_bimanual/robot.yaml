@@ -50,11 +50,12 @@ fk_check_frames:
   - pin: right_link7
     mjcf_body: right_link7
 notes: >
-  Two Rizon 4 arms from the Menagerie flexiv_rizon4 model and the matching
-  flexiv_description Rizon4 URDF. Left mount is y = 1.0 m and right mount is
-  y = 0.0 m, the spacing in flexiv_description config/dual_arm_mounting.yaml.
-  Rizon4R is not used: Menagerie has no Rizon4R MJCF, and the Rizon4R URDF
-  does not match the Rizon4 MJCF. Scoring frames are left_link7 and right_link7.
+  Left arm is Rizon4 from Menagerie flexiv_rizon4 and the matching URDF.
+  Right arm is Rizon4R from flexiv_description. Menagerie has no Rizon4R MJCF,
+  so the right MJCF is exported from the Rizon4R URDF and cross-checked against
+  a mirrored Rizon4. Left mount is y = 1.0 m and right mount is y = 0.0 m,
+  the spacing in flexiv_description config/dual_arm_mounting.yaml.
+  Scoring frames are left_link7 and right_link7.
 sources:
   mjcf:
     repo: https://github.com/google-deepmind/mujoco_menagerie

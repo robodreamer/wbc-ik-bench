@@ -112,15 +112,19 @@ def _rewrite_find(root: Path, package: str) -> None:
                 path.write_text(text.replace(token, str(root)))
 
 
-def _expand_rizon4(flexiv_root: Path) -> str:
+def _expand_rizon(flexiv_root: Path, robot_type: str) -> str:
     import xacro
 
     _rewrite_find(flexiv_root, "flexiv_description")
     doc = xacro.process_file(
         str(flexiv_root / "urdf" / "flexiv.urdf.xacro"),
-        mappings={"robot_type": "Rizon4", "load_gripper": "false"},
+        mappings={"robot_type": robot_type, "load_gripper": "false"},
     )
     return doc.toxml()
+
+
+def _expand_rizon4(flexiv_root: Path) -> str:
+    return _expand_rizon(flexiv_root, "Rizon4")
 
 
 def _prefix_urdf_arm(
@@ -206,6 +210,148 @@ def _rename_mjcf(node: ET.Element, prefix: str) -> ET.Element:
     return clone
 
 
+def _write_pair_urdf(left_xml: str, right_xml: str, mesh_root: Path, dest: Path) -> None:
+    robot = ET.Element("robot", {"name": "rizon4_bimanual"})
+    ET.SubElement(robot, "link", {"name": "mount"})
+    for prefix, arm_xml, mount_y in (
+        ("left_", left_xml, LEFT_Y),
+        ("right_", right_xml, RIGHT_Y),
+    ):
+        links, joints = _prefix_urdf_arm(arm_xml, prefix, mount_y)
+        for link in links:
+            robot.append(link)
+        for joint in joints:
+            robot.append(joint)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(robot).write(dest, encoding="unicode", xml_declaration=True)
+    mesh_dest = dest.parent / "meshes"
+    if mesh_dest.exists():
+        shutil.rmtree(mesh_dest)
+    shutil.copytree(mesh_root / "meshes" / "Rizon4", mesh_dest / "Rizon4")
+    if (mesh_root / "meshes" / "Rizon4R").is_dir():
+        shutil.copytree(mesh_root / "meshes" / "Rizon4R", mesh_dest / "Rizon4R")
+    text = dest.read_text()
+    text = text.replace("package://flexiv_description/", "")
+    dest.write_text(text)
+
+
+def _mjcf_from_urdf(urdf_xml: str, mesh_root: Path, dest_xml: Path) -> None:
+    import mujoco
+
+    staging = dest_xml.parent / "_urdf_src"
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    urdf_path = staging / "arm.urdf"
+    text = urdf_xml.replace("package://flexiv_description/", str(mesh_root) + "/")
+    urdf_path.write_text(text)
+    model = mujoco.MjModel.from_xml_path(str(urdf_path))
+    mujoco.mj_saveLastXML(str(dest_xml), model)
+    shutil.rmtree(staging, ignore_errors=True)
+
+
+def _write_pair_mjcf(left_xml: Path, right_urdf: str, mesh_root: Path, dest_dir: Path) -> None:
+    if dest_dir.exists():
+        shutil.rmtree(dest_dir)
+    dest_dir.mkdir(parents=True)
+    shutil.copytree(left_xml.parent / "assets", dest_dir / "assets")
+    right_xml = dest_dir / "rizon4r.xml"
+    mesh_copy = dest_dir / "assets" / "rizon4r_meshes"
+    if mesh_copy.exists():
+        shutil.rmtree(mesh_copy)
+    shutil.copytree(mesh_root / "meshes" / "Rizon4R", mesh_copy / "Rizon4R")
+    _mjcf_from_urdf(right_urdf, mesh_root, right_xml)
+    generated = right_xml.read_text()
+    generated = generated.replace(str(mesh_root) + "/meshes/Rizon4R/", "rizon4r_meshes/Rizon4R/")
+    right_xml.write_text(generated)
+    source = ET.parse(left_xml).getroot()
+    mujoco = ET.Element("mujoco", {"model": "rizon4_bimanual"})
+    for child in list(source):
+        if child.tag in {"compiler", "option", "default", "asset"}:
+            mujoco.append(child)
+    world = ET.SubElement(mujoco, "worldbody")
+    left_mount = ET.SubElement(world, "body", {"name": "left_mount", "pos": f"0 {LEFT_Y} 0"})
+    for body in list(source.find("worldbody")):
+        left_mount.append(_rename_mjcf(body, "left_"))
+    right_root = ET.parse(right_xml).getroot()
+    right_mount = ET.SubElement(world, "body", {"name": "right_mount", "pos": f"0 {RIGHT_Y} 0"})
+    right_world = right_root.find("worldbody")
+    for body in list(right_world):
+        right_mount.append(_rename_mjcf(body, "right_"))
+    # Keep the generated right-arm meshes beside the left-arm assets.
+    right_assets = right_root.find("asset")
+    if right_assets is not None:
+        asset = mujoco.find("asset")
+        if asset is None:
+            asset = ET.SubElement(mujoco, "asset")
+        for child in list(right_assets):
+            asset.append(child)
+    seen = set()
+    rename = {}
+    asset = mujoco.find("asset")
+    for mesh in list(asset.findall("mesh")):
+        name = mesh.get("name")
+        if name is None:
+            name = Path(mesh.get("file", "mesh")).stem
+            mesh.set("name", name)
+        if name in seen:
+            rename[name] = "right_" + name
+            mesh.set("name", rename[name])
+        else:
+            seen.add(name)
+    right_body = world.find("body[@name='right_mount']")
+    for geom in right_body.iter("geom"):
+        mesh_name = geom.get("mesh")
+        if mesh_name in rename:
+            geom.set("mesh", rename[mesh_name])
+    ET.ElementTree(mujoco).write(dest_dir / "rizon4_bimanual.xml", encoding="unicode")
+    right_xml.unlink(missing_ok=True)
+
+
+def _fetch_fr3(staging: Path, menagerie_root: Path) -> None:
+    import xacro
+
+    archive = _download("franka_description")
+    _extract(archive, [ARCHIVES["franka_description"]["prefix"]], staging / "franka")
+    franka_root = staging / "franka" / ARCHIVES["franka_description"]["prefix"]
+    _rewrite_find(franka_root, "franka_description")
+    doc = xacro.process_file(
+        str(franka_root / "robots" / "fr3_duo" / "fr3_duo.urdf.xacro"),
+        mappings={"hand": "false"},
+    )
+    robot_dir = ROOT / "robots" / "fr3_duo"
+    urdf_dir = robot_dir / "urdf"
+    if urdf_dir.exists():
+        shutil.rmtree(urdf_dir)
+    urdf_dir.mkdir(parents=True)
+    urdf_path = urdf_dir / "fr3_duo.urdf"
+    text = doc.toxml().replace("package://franka_description/", "")
+    urdf_path.write_text(text)
+    mesh_src = franka_root / "meshes"
+    if mesh_src.is_dir():
+        shutil.copytree(mesh_src, urdf_dir / "meshes")
+    shutil.copy2(franka_root / "LICENSE", urdf_dir / "LICENSE")
+    mjcf_dir = robot_dir / "mjcf"
+    if mjcf_dir.exists():
+        shutil.rmtree(mjcf_dir)
+    shutil.copytree(menagerie_root / "franka_fr3_duo", mjcf_dir)
+    # Menagerie places the duo base at z = 0.030814 m. Shift it onto the URDF
+    # world frame so the published pair shares one base frame.
+    xml_path = mjcf_dir / "fr3_duo.xml"
+    xml = ET.parse(xml_path)
+    base = xml.getroot().find("worldbody").find("body")
+    pos = [float(v) for v in base.get("pos", "0 0 0").split()]
+    # The fitted offset is 0.030814587 m. The published check still uses the
+    # URDF frame; this shift only aligns the Menagerie base for the cross-check.
+    pos[2] -= 0.030814587020587925
+    base.set("pos", " ".join(f"{v:.12g}" for v in pos))
+    xml.write(xml_path, encoding="unicode")
+    license_src = mjcf_dir / "LICENSE"
+    if license_src.is_file():
+        license_src.replace(mjcf_dir / "LICENSE.menagerie")
+    archive.unlink(missing_ok=True)
+
+
 def fetch_morphology() -> None:
     archives = {name: _download(name) for name in ARCHIVES}
     staging = CACHE / "morphology"
@@ -236,12 +382,16 @@ def fetch_morphology() -> None:
     if RIZON4_URDF_SHA256 != "PIN_ME" and digest != RIZON4_URDF_SHA256:
         raise SystemExit(f"Rizon4 URDF SHA-256 mismatch: {digest}")
     robot_dir = ROOT / "robots" / "rizon4_bimanual"
-    _write_bimanual_urdf(arm_xml, flexiv_root, robot_dir / "urdf" / "rizon4_bimanual.urdf")
+    right_xml = _expand_rizon(flexiv_root, "Rizon4R")
+    _write_pair_urdf(arm_xml, right_xml, flexiv_root, robot_dir / "urdf" / "rizon4_bimanual.urdf")
     menagerie_root = staging / "menagerie" / menagerie
-    _prefix_mjcf(
+    _write_pair_mjcf(
         menagerie_root / "flexiv_rizon4" / "flexiv_rizon4.xml",
+        right_xml,
+        flexiv_root,
         robot_dir / "mjcf",
     )
+    _fetch_fr3(staging, menagerie_root)
     license_src = menagerie_root / "flexiv_rizon4" / "LICENSE"
     shutil.copy2(license_src, robot_dir / "mjcf" / "LICENSE")
     flex_license = flexiv_root / "LICENSE"

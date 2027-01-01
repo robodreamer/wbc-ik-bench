@@ -13,6 +13,13 @@ from typing import Any
 import numpy as np
 
 from wbc_ik_bench.constants import LIBRARY_CATEGORIES
+
+# JAX has to initialize before MuJoCo. Importing MuJoCo first changes the
+# two-hand PyRoki solve on the bimanual model.
+try:
+    import jax as _jax  # noqa: F401
+except ImportError:
+    pass
 from wbc_ik_bench.hardware import collect_hardware, thread_settings
 from wbc_ik_bench.judge import Judge
 from wbc_ik_bench.paths import RESULTS_DIR, ROOT
@@ -104,13 +111,8 @@ def run_benchmark(
             supported, reason = solver_supports({**caps, "device": adapter.device}, requires)
             task_id = str(task.extra.get("id", task.name))
             single_shot = LIBRARY_CATEGORIES.get(solver_name) == "single_shot_ik"
-            if (task_id.startswith("tracking/") or task.mode == "tracking") and single_shot:
+            if task_id.startswith("tracking/") and single_shot:
                 supported, reason = False, "single-shot solver is not ranked on path tracking"
-            if solver_name == "pyroki" and task.robot == "rizon4_bimanual":
-                supported, reason = (
-                    False,
-                    "two-hand PyRoki solve is not repeatable across processes on this robot",
-                )
             if not supported:
                 skips.append(
                     {
@@ -139,7 +141,11 @@ def run_benchmark(
                     q = np.asarray(problem["q0"], dtype=float)
                     adapter.reset(q)
                     q_prev = q.copy()
-                    n_steps = 1 if solver_name == "pyroki" else task.max_steps
+                    n_steps = (
+                        1
+                        if solver_name == "pyroki" and task.mode != "tracking"
+                        else task.max_steps
+                    )
                     # Warm-up is excluded from logged solve times.
                     warm_targets = _targets_from_problem(problem, 0, task.mode)
                     warmup = getattr(adapter, "warmup", None)
