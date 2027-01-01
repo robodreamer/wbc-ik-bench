@@ -90,13 +90,24 @@ class PyrokiAdapter(CpuAdapterBase):
                 continue
             joint_id = self.pin_model.getJointId(name)
             indices.append(int(self.pin_model.idx_qs[joint_id]))
+        self._q_nq = []
+        for name in self.actuated_names:
+            if not self.pin_model.existJointName(name):
+                self._q_nq.append(1)
+                continue
+            joint_id = self.pin_model.getJointId(name)
+            self._q_nq.append(int(self.pin_model.joints[joint_id].nq))
         return indices
 
     def _q_to_actuated(self, q: np.ndarray) -> np.ndarray:
         q = np.asarray(q, dtype=float).reshape(-1)
         out = np.zeros(len(self.actuated_names))
         for i, idx in enumerate(self._q_index):
-            if 0 <= idx < q.size:
+            if not (0 <= idx < q.size):
+                continue
+            if self._q_nq[i] == 2 and idx + 1 < q.size:
+                out[i] = float(np.arctan2(q[idx + 1], q[idx]))
+            else:
                 out[i] = q[idx]
         return out
 
@@ -104,7 +115,12 @@ class PyrokiAdapter(CpuAdapterBase):
         q = np.asarray(q_template, dtype=float).copy()
         cfg = np.asarray(cfg, dtype=float).reshape(-1)
         for i, idx in enumerate(self._q_index):
-            if 0 <= idx < q.size and i < cfg.size:
+            if not (0 <= idx < q.size and i < cfg.size):
+                continue
+            if self._q_nq[i] == 2 and idx + 1 < q.size:
+                q[idx] = float(np.cos(cfg[i]))
+                q[idx + 1] = float(np.sin(cfg[i]))
+            else:
                 q[idx] = cfg[i]
         return q
 

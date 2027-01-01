@@ -362,6 +362,147 @@ def _fetch_fr3(staging: Path, menagerie_root: Path) -> None:
     archive.unlink(missing_ok=True)
 
 
+def _rewrite_capsules(root: ET.Element) -> int:
+    """Replace nonstandard capsule collision tags with cylinders of the same size.
+
+    yourdfpy and Pinocchio reject ``capsule``. The cylinder keeps the radius and
+    length. Joint origins and limits are unchanged.
+    """
+    replaced = 0
+    for parent in root.iter():
+        for child in list(parent):
+            if child.tag != "capsule":
+                continue
+            cylinder = ET.Element("cylinder")
+            if child.get("radius") is not None:
+                cylinder.set("radius", child.get("radius"))
+            if child.get("length") is not None:
+                cylinder.set("length", child.get("length"))
+            index = list(parent).index(child)
+            parent.remove(child)
+            parent.insert(index, cylinder)
+            replaced += 1
+    return replaced
+
+
+def _patch_rby1a_wheels(root: ET.Element) -> None:
+    """Pinocchio requires an effort attribute on every limit. Wheels ship without one."""
+    for joint in root.findall("joint"):
+        if joint.get("name") not in {"left_wheel", "right_wheel"}:
+            continue
+        limit = joint.find("limit")
+        if limit is None:
+            raise SystemExit(f"{joint.get('name')} has no limit element")
+        if limit.get("effort") is None:
+            limit.set("effort", "0")
+
+
+def _fix_wheel_joints(root: ET.Element) -> None:
+    """Hold the wheels fixed. The scored model does not drive the base.
+
+    RB-Y1 M wheel joints are continuous and ship with no velocity limit, which
+    PyRoki rejects. Fixing the joints keeps the published kinematics of the
+    arms and torso and matches the fixed-base tasks.
+    """
+    for joint in root.findall("joint"):
+        name = joint.get("name") or ""
+        if "wheel" not in name:
+            continue
+        joint.set("type", "fixed")
+        for tag in ("axis", "limit"):
+            child = joint.find(tag)
+            if child is not None:
+                joint.remove(child)
+
+
+def _publish_yam(staging: Path, menagerie_root: Path) -> None:
+    prefix = ARCHIVES["i2rt"]["prefix"]
+    _extract(_download("i2rt"), [f"{prefix}/robot_models/yam"], staging / "i2rt")
+    src = staging / "i2rt" / prefix / "robot_models" / "yam"
+    robot_dir = ROOT / "robots" / "yam"
+    urdf_dir = robot_dir / "urdf"
+    if urdf_dir.exists():
+        shutil.rmtree(urdf_dir)
+    urdf_dir.mkdir(parents=True)
+    text = (src / "yam.urdf").read_text().replace("package://assets/", "assets/")
+    (urdf_dir / "yam.urdf").write_text(text)
+    shutil.copytree(src / "assets", urdf_dir / "assets")
+    _extract_into(CACHE / "i2rt.tar.gz", [prefix], staging / "i2rt-license")
+    license_src = staging / "i2rt-license" / prefix / "LICENSE"
+    if license_src.is_file():
+        shutil.copy2(license_src, urdf_dir / "LICENSE")
+    mjcf_dir = robot_dir / "mjcf"
+    if mjcf_dir.exists():
+        shutil.rmtree(mjcf_dir)
+    shutil.copytree(menagerie_root / "i2rt_yam", mjcf_dir)
+    license_mj = mjcf_dir / "LICENSE"
+    if license_mj.is_file():
+        license_mj.replace(mjcf_dir / "LICENSE.menagerie")
+
+
+def _publish_rby1(staging: Path, menagerie_root: Path, variant: str) -> None:
+    prefix = ARCHIVES["rby1_sdk"]["prefix"]
+    model_dir = "rby1m" if variant == "rby1m" else "rby1a"
+    urdf_name = "model_v1.3.urdf" if variant == "rby1m" else "model_v1.2.urdf"
+    mjcf_name = "rby1m_1.3.xml" if variant == "rby1m" else "rby1a_1.2.xml"
+    sdk_archive = CACHE / "rby1_sdk.tar.gz"
+    if not sdk_archive.is_file():
+        _download("rby1_sdk")
+    extract_root = staging / "rby1"
+    if not (extract_root / prefix).exists():
+        _extract(sdk_archive, [f"{prefix}/models/{model_dir}"], extract_root)
+    else:
+        # The first variant extracts only its own model directory. Add the other.
+        _extract_into(
+            sdk_archive,
+            [f"{prefix}/models/{model_dir}"],
+            extract_root,
+        )
+    src = extract_root / prefix / "models" / model_dir
+    robot_dir = ROOT / "robots" / variant
+    urdf_dir = robot_dir / "urdf"
+    if urdf_dir.exists():
+        shutil.rmtree(urdf_dir)
+    urdf_dir.mkdir(parents=True)
+    tree = ET.parse(src / "urdf" / urdf_name)
+    root = tree.getroot()
+    for mobile in list(root.findall("mobile")):
+        root.remove(mobile)
+    _rewrite_capsules(root)
+    if variant == "rby1a":
+        _patch_rby1a_wheels(root)
+    _fix_wheel_joints(root)
+    tree.write(urdf_dir / f"{variant}.urdf", encoding="unicode", xml_declaration=True)
+    shutil.copytree(src / "urdf" / "meshes", urdf_dir / "meshes")
+    license_src = extract_root / prefix / "LICENSE"
+    if not license_src.is_file():
+        # License sits at the archive root, which the model-only extract skips.
+        _extract_into(sdk_archive, [prefix], staging / "rby1-license")
+        license_src = staging / "rby1-license" / prefix / "LICENSE"
+    if license_src.is_file():
+        shutil.copy2(license_src, urdf_dir / "LICENSE")
+    mjcf_dir = robot_dir / "mjcf"
+    if mjcf_dir.exists():
+        shutil.rmtree(mjcf_dir)
+    mjcf_dir.mkdir(parents=True)
+    shutil.copytree(menagerie_root / "rainbow_robotics_rby1" / "assets", mjcf_dir / "assets")
+    shutil.copy2(menagerie_root / "rainbow_robotics_rby1" / mjcf_name, mjcf_dir / f"{variant}.xml")
+    license_mj = menagerie_root / "rainbow_robotics_rby1" / "LICENSE"
+    if license_mj.is_file():
+        shutil.copy2(license_mj, mjcf_dir / "LICENSE.menagerie")
+
+
+def _extract_into(archive: Path, prefixes: list[str], dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "r:gz") as tar:
+        for member in tar.getmembers():
+            if any(
+                member.name == prefix or member.name.startswith(prefix + "/")
+                for prefix in prefixes
+            ):
+                tar.extract(member, dest, filter="data")
+
+
 def fetch_morphology() -> None:
     archives = {name: _download(name) for name in ARCHIVES}
     staging = CACHE / "morphology"
@@ -402,6 +543,9 @@ def fetch_morphology() -> None:
         robot_dir / "mjcf",
     )
     _fetch_fr3(staging, menagerie_root)
+    _publish_yam(staging, menagerie_root)
+    _publish_rby1(staging, menagerie_root, "rby1m")
+    _publish_rby1(staging, menagerie_root, "rby1a")
     license_src = menagerie_root / "flexiv_rizon4" / "LICENSE"
     shutil.copy2(license_src, robot_dir / "mjcf" / "LICENSE")
     flex_license = flexiv_root / "LICENSE"
@@ -410,7 +554,11 @@ def fetch_morphology() -> None:
     shutil.rmtree(staging, ignore_errors=True)
     for archive in archives.values():
         archive.unlink(missing_ok=True)
-    print(f"fetched morphology models; rizon4 urdf sha256 {digest}", flush=True)
+    print(
+        "fetched morphology models; "
+        f"rizon4 urdf sha256 {digest}; yam, rby1m, and rby1a published",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

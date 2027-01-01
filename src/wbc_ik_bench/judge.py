@@ -149,7 +149,7 @@ class Judge:
     def _min_collision_distance(self, q_pin: np.ndarray) -> float | None:
         self._ensure_mujoco()
         mujoco = self.mujoco
-        q_mj = pin_q_to_mjcf(q_pin, bool(self.spec["floating_base"]))
+        q_mj = pin_q_to_mjcf(q_pin, bool(self.spec["floating_base"]), self.spec)
         if q_mj.size != self.mj_model.nq:
             return None
         self.mj_data.qpos[:] = q_mj

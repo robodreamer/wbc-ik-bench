@@ -36,6 +36,12 @@ robots/rizon4_bimanual/urdf/
 robots/rizon4_bimanual/mjcf/
 robots/fr3_duo/urdf/
 robots/fr3_duo/mjcf/
+robots/yam/urdf/
+robots/yam/mjcf/
+robots/rby1m/urdf/
+robots/rby1m/mjcf/
+robots/rby1a/urdf/
+robots/rby1a/mjcf/
 robots/talos/
 
 # Fetched robot models. Specs and license notices stay in git.

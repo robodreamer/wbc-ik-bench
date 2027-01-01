@@ -34,7 +34,7 @@ tolerances, and seeds.
 | `mvp` | active | `reach/panda-cold-v0`, `reach/panda-warm-v0`, `reach/g1-left-arm-cold-v0`, `reach/g1-left-arm-warm-v0`, `wholebody/g1-bimanual-v0`, `wholebody/g1-conflict-v0`, `wholebody/g1-hold-posture-v0`, `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0`, `limits/panda-v0`, `collision/g1-self-v0` |
 | `tracking-v0` | active | `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0` |
 | `collision-v0` | planned | `collision/g1-self-v0` |
-| `morphology-v0` | active | `reach/rizon-bimanual-cold-v0`, `reach/rizon-bimanual-warm-v0`, `bimanual/rizon-carry-v0` |
+| `morphology-v0` | active | Rizon, FR3 Duo, YAM, RB-Y1 M, and RB-Y1 A tasks listed in `suites/morphology-v0.yaml` |
 | `gpu-batch-v0` | planned | GPU / JAX batch track |
 | `retarget-v0` | planned | Motion tracking and retargeting |
 

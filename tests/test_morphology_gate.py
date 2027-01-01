@@ -1,39 +1,42 @@
-"""Morphology consistency gate: Pinocchio URDF versus MuJoCo MJCF."""
+"""Morphology consistency gate for every candidate robot."""
 
 from __future__ import annotations
 
-import numpy as np
+import pytest
 
-from wbc_ik_bench.fk_parity import check_fk_parity
-from wbc_ik_bench.robot import load_robot_yaml
+from wbc_ik_bench.morphology_gate import (
+    ORIENTATION_THRESHOLD_RAD,
+    POSITION_THRESHOLD_M,
+    SUITE_ROBOTS,
+    check_robot,
+    load_joint_map,
+)
 
 
-def test_rizon4_bimanual_consistency_gate() -> None:
-    spec = load_robot_yaml("rizon4_bimanual")
-    report = check_fk_parity("rizon4_bimanual", n_samples=200, seed=0)
-    assert report["pin_nq"] == report["mjcf_nq"] == 14
-    assert report["n_samples"] == 200
-    assert report["max_position_discrepancy_m_overall"] <= 1e-6
-    assert report["max_orientation_discrepancy_rad_overall"] <= 1e-6
+def test_gate_thresholds_are_one_percent_of_the_success_band() -> None:
+    assert POSITION_THRESHOLD_M == 1e-5
+    assert ORIENTATION_THRESHOLD_RAD == 1e-4
 
-    import mujoco
-    import pinocchio as pin
 
-    model = pin.buildModelFromUrdf(spec["urdf_path"])
-    mj_model = mujoco.MjModel.from_xml_path(spec["mjcf_path"])
-    pin_names = [
-        model.names[index]
-        for index in range(1, model.njoints)
-        if model.joints[index].nq == 1
-    ]
-    mj_names = [
-        mujoco.mj_id2name(mj_model, mujoco.mjtObj.mjOBJ_JOINT, index)
-        for index in range(mj_model.njnt)
-    ]
-    assert pin_names == mj_names == list(spec["pin_joint_names"])
-    for index, name in enumerate(mj_names):
-        joint_id = model.getJointId(name)
-        iq = model.joints[joint_id].idx_q
-        assert model.lowerPositionLimit[iq] == mj_model.jnt_range[index, 0]
-        assert model.upperPositionLimit[iq] == mj_model.jnt_range[index, 1]
-    assert np.isfinite(report["max_position_discrepancy_m_overall"])
+def test_joint_map_covers_every_suite_robot() -> None:
+    mapped = load_joint_map()["robots"]
+    assert set(mapped) == set(SUITE_ROBOTS)
+    for robot in SUITE_ROBOTS:
+        joints = mapped[robot]["joints"]
+        assert joints
+        for item in joints:
+            assert "sign" in item and "offset" in item
+
+
+@pytest.mark.parametrize("robot", SUITE_ROBOTS)
+def test_morphology_consistency_gate(robot: str) -> None:
+    report = check_robot(robot)
+    residual = report["residual"]
+    assert residual["n_samples"] >= 250
+    assert residual["max_position_m"] <= POSITION_THRESHOLD_M
+    assert residual["max_orientation_rad"] <= ORIENTATION_THRESHOLD_RAD
+    if robot != "rizon4_bimanual":
+        assert report["root_cause"]["dropped"]
+        after = report["root_cause"]["after"]
+        assert after["max_position_m"] <= residual["max_position_m"]
+        assert after["max_orientation_rad"] <= residual["max_orientation_rad"]

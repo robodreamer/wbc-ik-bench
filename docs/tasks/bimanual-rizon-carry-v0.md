@@ -8,5 +8,5 @@
 - Frames: `left` (`left_link7`), `right` (`right_link7`)
 - Constraints: joint limits, velocity limits
 - Success: 1 mm / 0.01 rad on every scored frame, plus the shared `1e-6` limit tolerance
-- Single-shot PyRoki is N/A on this tracking task, the same rule as the mvp tracking rows.
+- PyRoki runs on this carry task and is scored. Round 2 success rate is 1.00.
 - Problems: `problems/morphology_rizon_carry.yaml`

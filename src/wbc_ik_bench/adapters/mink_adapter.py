@@ -22,6 +22,48 @@ _PANDA_MJCF_TO_PIN = {
 }
 
 
+def _apply_urdf_position_limits(robot: RobotSpec, mj_model) -> None:
+    """Mink reads position limits from the MJCF. Overwrite them with the URDF."""
+    import mujoco
+
+    _, model, _ = load_pin_model(robot)
+    mapped = None
+    if robot.extra.get("use_morphology_joint_map"):
+        from wbc_ik_bench.morphology_gate import load_joint_map
+
+        mapped = {
+            item["mjcf"]: item for item in load_joint_map()["robots"][robot.name]["joints"]
+        }
+    for joint_id in range(mj_model.njnt):
+        if mj_model.jnt_type[joint_id] == mujoco.mjtJoint.mjJNT_FREE:
+            continue
+        mj_name = mujoco.mj_id2name(mj_model, mujoco.mjtObj.mjOBJ_JOINT, joint_id)
+        pin_name = mj_name
+        sign = 1.0
+        offset = 0.0
+        if mapped is not None:
+            item = mapped.get(mj_name)
+            if item is None:
+                continue
+            pin_name = item["pin"]
+            sign = float(item["sign"])
+            offset = float(item["offset"])
+        elif not model.existJointName(pin_name):
+            pin_name = _PANDA_MJCF_TO_PIN.get(mj_name, mj_name)
+        if not model.existJointName(pin_name):
+            continue
+        joint = model.joints[model.getJointId(pin_name)]
+        if joint.nq != 1 or not mj_model.jnt_limited[joint_id]:
+            continue
+        lower = float(model.lowerPositionLimit[joint.idx_q])
+        upper = float(model.upperPositionLimit[joint.idx_q])
+        mapped_lower = sign * lower + offset
+        mapped_upper = sign * upper + offset
+        if mapped_lower > mapped_upper:
+            mapped_lower, mapped_upper = mapped_upper, mapped_lower
+        mj_model.jnt_range[joint_id] = (mapped_lower, mapped_upper)
+
+
 def _urdf_velocity_limits(robot: RobotSpec, mj_model) -> dict[str, float]:
     import mujoco
 
@@ -65,6 +107,7 @@ class MinkAdapter(CpuAdapterBase):
         self.config = config
         self.qp_solver = str(config.get("qp_solver", "daqp"))
         self.model = self.mujoco.MjModel.from_xml_path(robot.mjcf_path)
+        _apply_urdf_position_limits(robot, self.model)
         self.configuration = self.mink.Configuration(self.model)
         settings = config.get("settings", "recommended")
         tune = config.get("tune") or {}
@@ -96,13 +139,13 @@ class MinkAdapter(CpuAdapterBase):
     def reset(self, q0: np.ndarray) -> None:
         super().reset(q0)
         assert self.robot is not None
-        q_mj = pin_q_to_mjcf(self.q, self.robot.floating_base)
+        q_mj = pin_q_to_mjcf(self.q, self.robot.floating_base, self.robot.extra)
         self.configuration.update(q_mj)
         self.posture.set_target_from_configuration(self.configuration)
 
     def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult:
         assert self.robot is not None
-        q_mj = pin_q_to_mjcf(np.asarray(q, dtype=float), self.robot.floating_base)
+        q_mj = pin_q_to_mjcf(np.asarray(q, dtype=float), self.robot.floating_base, self.robot.extra)
         self.configuration.update(q_mj)
         poses = as_pose_targets(targets)
         tasks = [self.posture]
@@ -123,7 +166,9 @@ class MinkAdapter(CpuAdapterBase):
         except Exception as exc:  # noqa: BLE001
             return StepResult(q_next=np.asarray(q, dtype=float), solver_status=f"fail:{exc}")
         self.configuration.integrate_inplace(vel, dt)
-        q_next = mjcf_q_to_pin(self.configuration.q, self.robot.floating_base)
+        q_next = mjcf_q_to_pin(
+            self.configuration.q, self.robot.floating_base, self.robot.extra
+        )
         return StepResult(
             q_next=q_next, solver_status="ok", extras={"bare_solve_time_s": solve_time}
         )

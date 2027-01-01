@@ -67,7 +67,7 @@ def check_fk_parity(
         q_pin = sample_configuration(spec, model, rng)
         pin.forwardKinematics(model, data, q_pin)
         pin.updateFramePlacements(model, data)
-        q_mj = pin_q_to_mjcf(q_pin, bool(spec["floating_base"]))
+        q_mj = pin_q_to_mjcf(q_pin, bool(spec["floating_base"]), spec)
         mj_data.qpos[:] = q_mj
         mujoco.mj_forward(mj_model, mj_data)
         for item in frames:
