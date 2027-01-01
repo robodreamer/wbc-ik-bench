@@ -106,6 +106,11 @@ def run_benchmark(
             single_shot = LIBRARY_CATEGORIES.get(solver_name) == "single_shot_ik"
             if (task_id.startswith("tracking/") or task.mode == "tracking") and single_shot:
                 supported, reason = False, "single-shot solver is not ranked on path tracking"
+            if solver_name == "pyroki" and task.robot == "rizon4_bimanual":
+                supported, reason = (
+                    False,
+                    "two-hand PyRoki solve is not repeatable across processes on this robot",
+                )
             if not supported:
                 skips.append(
                     {

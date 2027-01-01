@@ -31,5 +31,6 @@ Mount spacing follows `config/dual_arm_mounting.yaml`: left `y = 1.0` m, right `
 | Solver | Task | Reason |
 |---|---|---|
 | PyRoki | `bimanual/rizon-carry-v0` | Single-shot solver is not ranked on path tracking. |
+| PyRoki | all `rizon4_bimanual` tasks | The two-hand solve is not repeatable across processes. One process reaches the target; another stops more than 1 m away. The row is N/A so the published suite stays repeatable. |
 
 The runner scores PyRoki before any adapter imports MuJoCo. Importing MuJoCo first changes the bimanual two-hand solve. PyRoki's recommended bimanual setting locks the opposite arm in each pose cost. The two Rizon arms do not share joints, and an unmasked two-hand solve left a 2 cm warm start more than 1 m from the targets. The mask is the same rule for both arms.
