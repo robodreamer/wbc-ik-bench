@@ -49,7 +49,9 @@ and retargeting.
 
 - Success: 1 mm position and 0.01 rad orientation on every scored frame, plus
   required constraint checks by the independent judge.
-- Solver output is scored raw. The runner does not clip adapter configurations.
+- Solver output is scored raw. No adapter and not the runner clips a
+  configuration to the joint limits. DLS limits each step by URDF velocity
+  times `dt` and returns the integrated configuration unchanged.
 - Joint-limit success uses one shared tolerance of `1e-6` rad for every solver.
   Velocity-limit success uses the same `1e-6` tolerance in the model's velocity
   units. The raw maximum joint and velocity violation is recorded on every row
@@ -89,7 +91,8 @@ Recommended posture and gain settings, recorded on the adapter:
   documentation. The earlier `1e-2` value stays available as
   `placo_posture=legacy` and is not the default.
 - PyRoki: pose weights 50 / 10, no rest cost.
-- DLS: gain 1.0 on the configuration increment, clamped by URDF velocity times `dt`.
+- DLS: gain 1.0 on the configuration increment. Each step is limited by URDF
+  velocity times `dt`. The integrated configuration is not clipped to joint limits.
 
 T2 also reports a Pareto sweep: weighted solvers sweep the top-task / lower-task
 weight ratio. The plot is top-task error versus lower-task error. PlaCo's

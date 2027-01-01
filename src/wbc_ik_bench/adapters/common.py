@@ -68,19 +68,6 @@ def load_pin_model(robot: RobotSpec):
     return pin, model, model.createData()
 
 
-def clip_to_limits(model, q: np.ndarray) -> np.ndarray:
-    q = np.asarray(q, dtype=float).copy()
-    lo = np.asarray(model.lowerPositionLimit, dtype=float)
-    hi = np.asarray(model.upperPositionLimit, dtype=float)
-    start = 7 if model.nq != model.nv else 0
-    for i in range(start, min(len(q), len(lo))):
-        if np.isfinite(lo[i]):
-            q[i] = max(q[i], lo[i])
-        if np.isfinite(hi[i]):
-            q[i] = min(q[i], hi[i])
-    return q
-
-
 class CpuAdapterBase:
     name = "base"
     version = "0"

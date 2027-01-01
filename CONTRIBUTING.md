@@ -13,7 +13,7 @@ core runner.
 3. Add the task id to a suite file under `suites/`, or create a new versioned
    suite.
 4. Add a task card under `docs/tasks/`. Replace `/` in the task id with `-`,
-   for example `reach/panda-cold-v0` becomes `docs/tasks/reach-panda-cold-v0.md`.
+   for example `reach/panda-v0` becomes `docs/tasks/reach-panda-v0.md`.
 5. Generate or commit the seeded problem file under `problems/`.
 6. Run `wbcbench list tasks` and `pytest`.
 

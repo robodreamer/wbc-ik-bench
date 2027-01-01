@@ -8,7 +8,6 @@ from wbc_ik_bench.adapters.base import RobotSpec, StepResult, TaskSpec
 from wbc_ik_bench.adapters.common import (
     CpuAdapterBase,
     as_pose_targets,
-    clip_to_limits,
     load_pin_model,
 )
 
@@ -72,15 +71,18 @@ class DlsAdapter(CpuAdapterBase):
         except np.linalg.LinAlgError:
             return StepResult(q_next=q.copy(), solver_status="dls_failed")
 
-        # dq is a configuration increment from J dq = e. Clamp by velocity * dt.
+        # dq is a configuration increment from J dq = e.
+        # Limit the step by URDF velocity * dt. Do not clip q_next to joint limits.
         limits = np.asarray(self.model.velocityLimit, dtype=float)
         for i in range(min(len(dq), len(limits))):
             if np.isfinite(limits[i]) and limits[i] > 0:
                 step_lim = limits[i] * dt
-                dq[i] = float(np.clip(dq[i], -step_lim, step_lim))
+                if dq[i] > step_lim:
+                    dq[i] = step_lim
+                elif dq[i] < -step_lim:
+                    dq[i] = -step_lim
 
         q_next = self.pin.integrate(self.model, q, dq)
-        q_next = clip_to_limits(self.model, q_next)
         bare = time.perf_counter() - t0
         return StepResult(
             q_next=np.asarray(q_next, dtype=float),

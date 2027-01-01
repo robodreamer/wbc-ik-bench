@@ -32,7 +32,7 @@ tolerances, and seeds.
 |---|---|---|
 | `mvp` | active | `reach/panda-cold-v0`, `reach/panda-warm-v0`, `reach/g1-left-arm-cold-v0`, `reach/g1-left-arm-warm-v0`, `wholebody/g1-bimanual-v0`, `wholebody/g1-conflict-v0`, `wholebody/g1-hold-posture-v0`, `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0`, `limits/panda-v0`, `collision/g1-self-v0` |
 | `tracking-v0` | active | `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0` |
-| `collision-v0` | active | `collision/panda-boxes-v0`, `collision/g1-self-v0` |
+| `collision-v0` | planned | `collision/g1-self-v0` |
 | `gpu-batch-v0` | planned | GPU / JAX batch track |
 | `retarget-v0` | planned | Motion tracking and retargeting |
 
@@ -48,7 +48,8 @@ limit.
 | first | [reports/mvp-cpu-first-20261231.md](reports/mvp-cpu-first-20261231.md) |
 | fixed | [reports/mvp-cpu-fixed-20261231.md](reports/mvp-cpu-fixed-20261231.md) |
 | round 3 | [reports/mvp-cpu-round3-20261231.md](reports/mvp-cpu-round3-20261231.md) |
-| round 4 | [reports/mvp-cpu-round4-20261231.md](reports/mvp-cpu-round4-20261231.md) |
+| round 4 | [reports/mvp-cpu-round4-20261231.md](reports/mvp-cpu-round4-20261231.md) (superseded: stale PyRoki rows) |
+| round 5 | [reports/mvp-cpu-round5-20261231.md](reports/mvp-cpu-round5-20261231.md) |
 
 Task cards live in `docs/tasks/`. How to add a task or solver is in
 [CONTRIBUTING.md](CONTRIBUTING.md). Fairness rules are in

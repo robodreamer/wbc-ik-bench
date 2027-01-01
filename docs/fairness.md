@@ -2,7 +2,8 @@
 
 - One shared success tolerance per task, applied by the independent judge.
   Default band: 1 mm / 0.01 rad.
-- Solver output is scored raw. The runner does not clip adapter configurations.
+- Solver output is scored raw. No adapter and not the runner clips a
+  configuration to the joint limits.
 - Joint-limit success uses one shared tolerance of `1e-6` rad for every solver.
   Velocity-limit success uses the same `1e-6` tolerance in the model's velocity
   units. The raw maximum joint and velocity violation is recorded on every row
