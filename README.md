@@ -25,6 +25,8 @@ wbc-ik-bench report results/<run_id>
 
 ## Tasks and suites
 
+Animated clips of every task, with targets and scored frames drawn in, are in the [visual task gallery](https://cursor.com/canvas/store-1bd0c6bb-63b5-45b6-bcc3-37c912f900e4/945d05ba-9b52-4a87-9cae-f0f0472c0769). The clips are hosted there, not in this repository.
+
 Tasks have versioned ids such as `reach/panda-cold-v0` and `wholebody/g1-bimanual-v0`.
 Each task is a declarative YAML spec: robot, scene, targets, constraints,
 tolerances, and seeds.
