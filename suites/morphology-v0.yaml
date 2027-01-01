@@ -1,0 +1,11 @@
+id: morphology-v0
+version: 0
+status: active
+description: >
+  Bimanual morphology suite. Robots that fail the URDF versus Menagerie MJCF
+  consistency gate are excluded and listed in docs/morphology.md.
+protocol: PROTOCOL.md
+tasks:
+  - reach/rizon-bimanual-cold-v0
+  - reach/rizon-bimanual-warm-v0
+  - bimanual/rizon-carry-v0

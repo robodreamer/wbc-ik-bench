@@ -181,29 +181,38 @@ class PyrokiAdapter(CpuAdapterBase):
             "target_slot": target_slot,
         }
 
-    def _find_target_slot(self, analyzed, n_poses: int) -> tuple[int, int]:
-        """Locate the stacked (n_poses, 7) target array inside the pose cost."""
+    def _find_target_slot(self, analyzed, n_poses: int) -> list[tuple[int, int]]:
+        """Locate each (1, 7) target array, or one stacked (n_poses, 7) array."""
 
+        slots = []
         for cost_index, cost in enumerate(analyzed._stacked_costs):
             leaves = self.jax.tree.leaves(cost.args)
             for leaf_index, leaf in enumerate(leaves):
                 shape = tuple(getattr(leaf, "shape", ()))
-                if shape == (n_poses, 7):
-                    return cost_index, leaf_index
+                if shape == (n_poses, 7) and n_poses > 1:
+                    return [(cost_index, leaf_index)]
+                if shape == (1, 7):
+                    slots.append((cost_index, leaf_index))
+        if len(slots) == n_poses:
+            return slots
         raise RuntimeError("cached PyRoki problem has no target pose array")
 
     def _write_targets(self, entry: dict, targets: dict[str, np.ndarray]) -> None:
         poses = as_pose_targets(targets)
         rows = [self._target_wxyz_xyz(poses[key]) for key in entry["pose_keys"]]
-        stacked = np.stack(rows, axis=0)
-        cost_index, leaf_index = entry["target_slot"]
         analyzed = entry["analyzed"]
         costs = list(analyzed._stacked_costs)
-        cost = costs[cost_index]
-        leaves, treedef = self.jax.tree.flatten(cost.args)
-        leaves[leaf_index] = self.jnp.asarray(stacked)
-        new_args = self.jax.tree.unflatten(treedef, leaves)
-        costs[cost_index] = _replace_args(cost, new_args)
+        slots = entry["target_slot"]
+        if len(slots) == 1 and len(rows) > 1:
+            writes = [(slots[0], np.stack(rows, axis=0))]
+        else:
+            writes = [(slot, row.reshape(1, 7)) for slot, row in zip(slots, rows, strict=True)]
+        for (cost_index, leaf_index), value in writes:
+            cost = costs[cost_index]
+            leaves, treedef = self.jax.tree.flatten(cost.args)
+            leaves[leaf_index] = self.jnp.asarray(value)
+            new_args = self.jax.tree.unflatten(treedef, leaves)
+            costs[cost_index] = _replace_args(cost, new_args)
         object.__setattr__(analyzed, "_stacked_costs", tuple(costs))
 
     def warmup(self, q: np.ndarray, targets: dict[str, np.ndarray]) -> float:

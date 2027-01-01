@@ -1,0 +1,20 @@
+id: bimanual/rizon-carry-v0
+name: bimanual_rizon_carry
+suite: morphology-v0
+robot: rizon4_bimanual
+category: qp_wbc
+mode: tracking
+dt: 0.01
+max_steps: 40
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [left, right]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: morphology_rizon_carry.yaml
+notes: >
+  Coordinated carry of a virtual box. Both hand targets translate together by
+  8 cm along world x while the relative hand pose stays fixed. The path is
+  generated from home forward kinematics, so it does not depend on a solver.

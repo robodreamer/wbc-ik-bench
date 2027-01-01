@@ -16,6 +16,7 @@ python -m pip install -r envs/cpu/requirements.txt
 python -m pip install "jax==0.6.2" "jaxlib==0.6.2" jaxlie yourdfpy jaxtyping
 python -m pip install "jaxls @ git+https://github.com/brentyi/jaxls.git@50a58be88c5ef74532f09e3f55268b4f02c490e3"
 python -m pip install --no-deps "pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"
+python -m pip install xacro
 python scripts/fetch_robots.py
 wbcbench list
 wbc-ik-bench run --suite mvp
@@ -33,6 +34,7 @@ tolerances, and seeds.
 | `mvp` | active | `reach/panda-cold-v0`, `reach/panda-warm-v0`, `reach/g1-left-arm-cold-v0`, `reach/g1-left-arm-warm-v0`, `wholebody/g1-bimanual-v0`, `wholebody/g1-conflict-v0`, `wholebody/g1-hold-posture-v0`, `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0`, `limits/panda-v0`, `collision/g1-self-v0` |
 | `tracking-v0` | active | `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0` |
 | `collision-v0` | planned | `collision/g1-self-v0` |
+| `morphology-v0` | active | `reach/rizon-bimanual-cold-v0`, `reach/rizon-bimanual-warm-v0`, `bimanual/rizon-carry-v0` |
 | `gpu-batch-v0` | planned | GPU / JAX batch track |
 | `retarget-v0` | planned | Motion tracking and retargeting |
 
@@ -74,7 +76,8 @@ Canonical models are public URDF + MJCF pairs from MuJoCo Menagerie,
 example-robot-data, and unitree_ros. `scripts/fetch_robots.py` downloads the
 pinned commits and checks SHA-256. Meshes are not stored in git. FK consistency
 between MJCF and URDF is published in `robots/fk_parity.json`. Panda and G1 are
-the CPU MVP robots.
+the CPU MVP robots. The morphology suite adds a bimanual Rizon 4. Model sources
+and the consistency gate are in [docs/morphology.md](docs/morphology.md).
 
 Success thresholds default to **1 mm** and **0.01 rad**. The independent judge
 re-scores every logged configuration.

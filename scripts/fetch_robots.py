@@ -185,6 +185,9 @@ def fetch() -> None:
     for archive in (menagerie, example, unitree):
         archive.unlink(missing_ok=True)
     print("fetched panda and g1 models", flush=True)
+    from fetch_morphology import fetch_morphology
+
+    fetch_morphology()
 
 
 def main() -> int:

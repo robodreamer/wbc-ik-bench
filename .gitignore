@@ -32,6 +32,8 @@ robots/panda/urdf/
 robots/panda/mjcf/
 robots/g1/urdf/
 robots/g1/mjcf/
+robots/rizon4_bimanual/urdf/
+robots/rizon4_bimanual/mjcf/
 robots/talos/
 
 # Fetched robot models. Specs and license notices stay in git.
