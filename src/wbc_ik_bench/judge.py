@@ -74,9 +74,10 @@ class Judge:
 
     def __init__(self, robot_name: str):
         pin = _require_pin()
-        mujoco = _require_mujoco()
         self.pin = pin
-        self.mujoco = mujoco
+        self.mujoco = None
+        self.mj_model = None
+        self.mj_data = None
         self.spec = load_robot_yaml(robot_name)
         self.robot_name = robot_name
         if self.spec.get("urdf_needs_freeflyer"):
@@ -86,11 +87,19 @@ class Judge:
         else:
             self.model = pin.buildModelFromUrdf(self.spec["urdf_path"])
         self.data = self.model.createData()
-        self.mj_model = mujoco.MjModel.from_xml_path(self.spec["mjcf_path"])
-        self.mj_data = mujoco.MjData(self.mj_model)
         self.frame_map = dict(self.spec["ee_frames"])
         self.primitives = load_primitives(robot_name)
         self.allowed_pairs = load_allowed_pairs(robot_name)
+
+    def _ensure_mujoco(self) -> None:
+        # Import MuJoCo only for collision checks. Importing it earlier changes
+        # the PyRoki two-hand solve on the bimanual Rizon model.
+        if self.mj_model is not None:
+            return
+        mujoco = _require_mujoco()
+        self.mujoco = mujoco
+        self.mj_model = mujoco.MjModel.from_xml_path(self.spec["mjcf_path"])
+        self.mj_data = mujoco.MjData(self.mj_model)
 
     def fk(self, q_pin: np.ndarray) -> dict[str, np.ndarray]:
         q_pin = np.asarray(q_pin, dtype=float).reshape(-1)
@@ -138,6 +147,7 @@ class Judge:
         return max(0.0, violation)
 
     def _min_collision_distance(self, q_pin: np.ndarray) -> float | None:
+        self._ensure_mujoco()
         mujoco = self.mujoco
         q_mj = pin_q_to_mjcf(q_pin, bool(self.spec["floating_base"]))
         if q_mj.size != self.mj_model.nq:
