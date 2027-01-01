@@ -120,6 +120,18 @@ class PyrokiAdapter(CpuAdapterBase):
         assert self.robot is not None
         return (self.robot.name, tuple(sorted(targets)), bool(self.robot.floating_base))
 
+    def _joint_mask(self, frame: str):
+        """Lock the other arm when a frame belongs to one side of a bimanual robot."""
+
+        names = self.actuated_names
+        if frame.startswith("left_") and any(name.startswith("right_") for name in names):
+            mask = [0.0 if name.startswith("right_") else 1.0 for name in names]
+            return self.jnp.asarray(mask)
+        if frame.startswith("right_") and any(name.startswith("left_") for name in names):
+            mask = [0.0 if name.startswith("left_") else 1.0 for name in names]
+            return self.jnp.asarray(mask)
+        return 1.0
+
     def _pose_keys(self, targets: dict[str, np.ndarray]) -> list[str]:
         assert self.robot is not None
         keys = []
@@ -147,6 +159,7 @@ class PyrokiAdapter(CpuAdapterBase):
             wxyz_xyz = self._target_wxyz_xyz(pose)
             target = self.jaxlie.SE3(self.jnp.asarray(wxyz_xyz))
             if base_var is None:
+                mask = self._joint_mask(frame)
                 costs.append(
                     self.pk.costs.pose_cost_analytic_jac(
                         self.pk_robot,
@@ -155,6 +168,7 @@ class PyrokiAdapter(CpuAdapterBase):
                         self.jnp.array(idx),
                         pos_weight=self.pos_weight,
                         ori_weight=self.ori_weight,
+                        joint_mask=mask,
                     )
                 )
             else:
