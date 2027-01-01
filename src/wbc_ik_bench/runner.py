@@ -36,10 +36,10 @@ def _targets_from_problem(problem: dict[str, Any], step: int, mode: str) -> dict
         targets = {}
         for key, waypoints in problem["waypoints"].items():
             idx = min(step, len(waypoints) - 1)
-            targets[key] = np.asarray(waypoints[idx], dtype=float).reshape(4, 4)
+            targets[key] = np.array(waypoints[idx], dtype=float, copy=True).reshape(4, 4)
         return targets
     return {
-        key: np.asarray(value, dtype=float).reshape(4, 4)
+        key: np.array(value, dtype=float, copy=True).reshape(4, 4)
         for key, value in (problem.get("targets") or {}).items()
     }
 
