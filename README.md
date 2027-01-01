@@ -16,6 +16,7 @@ python -m pip install -r envs/cpu/requirements.txt
 python -m pip install "jax==0.6.2" "jaxlib==0.6.2" jaxlie yourdfpy jaxtyping
 python -m pip install "jaxls @ git+https://github.com/brentyi/jaxls.git@50a58be88c5ef74532f09e3f55268b4f02c490e3"
 python -m pip install --no-deps "pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"
+python -m pip install xacro
 python scripts/fetch_robots.py
 wbcbench list
 wbc-ik-bench run --suite mvp
@@ -23,6 +24,8 @@ wbc-ik-bench report results/<run_id>
 ```
 
 ## Tasks and suites
+
+Animated clips of every task, with targets and scored frames drawn in, are in the [visual task gallery](https://cursor.com/canvas/store-1bd0c6bb-63b5-45b6-bcc3-37c912f900e4/945d05ba-9b52-4a87-9cae-f0f0472c0769). The clips are hosted there, not in this repository.
 
 Tasks have versioned ids such as `reach/panda-cold-v0` and `wholebody/g1-bimanual-v0`.
 Each task is a declarative YAML spec: robot, scene, targets, constraints,
@@ -33,6 +36,7 @@ tolerances, and seeds.
 | `mvp` | active | `reach/panda-cold-v0`, `reach/panda-warm-v0`, `reach/g1-left-arm-cold-v0`, `reach/g1-left-arm-warm-v0`, `wholebody/g1-bimanual-v0`, `wholebody/g1-conflict-v0`, `wholebody/g1-hold-posture-v0`, `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0`, `limits/panda-v0`, `collision/g1-self-v0` |
 | `tracking-v0` | active | `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0` |
 | `collision-v0` | planned | `collision/g1-self-v0` |
+| `morphology-v0` | active | Rizon, FR3 Duo, YAM, RB-Y1 M, and RB-Y1 A tasks listed in `suites/morphology-v0.yaml` |
 | `gpu-batch-v0` | planned | GPU / JAX batch track |
 | `retarget-v0` | planned | Motion tracking and retargeting |
 
@@ -50,6 +54,10 @@ limit.
 | round 3 | [reports/mvp-cpu-round3-20261231.md](reports/mvp-cpu-round3-20261231.md) |
 | round 4 | [reports/mvp-cpu-round4-20261231.md](reports/mvp-cpu-round4-20261231.md) (superseded: stale PyRoki rows) |
 | round 5 | [reports/mvp-cpu-round5-20261231.md](reports/mvp-cpu-round5-20261231.md) |
+| morphology round 1 | [reports/morphology-cpu-20261231.md](reports/morphology-cpu-20261231.md) |
+| morphology round 2 | [reports/morphology-cpu-r2-20261231.md](reports/morphology-cpu-r2-20261231.md) |
+| morphology round 3 | [reports/morphology-cpu-r3-20261231.md](reports/morphology-cpu-r3-20261231.md) (superseded by the P16 reference run) |
+| morphology P16 reference | [reports/morphology-p16-ref-20270101.md](reports/morphology-p16-ref-20270101.md) |
 
 Task cards live in `docs/tasks/`. How to add a task or solver is in
 [CONTRIBUTING.md](CONTRIBUTING.md). Fairness rules are in
@@ -74,7 +82,8 @@ Canonical models are public URDF + MJCF pairs from MuJoCo Menagerie,
 example-robot-data, and unitree_ros. `scripts/fetch_robots.py` downloads the
 pinned commits and checks SHA-256. Meshes are not stored in git. FK consistency
 between MJCF and URDF is published in `robots/fk_parity.json`. Panda and G1 are
-the CPU MVP robots.
+the CPU MVP robots. The morphology suite adds a bimanual Rizon 4. Model sources
+and the consistency gate are in [docs/morphology.md](docs/morphology.md).
 
 Success thresholds default to **1 mm** and **0.01 rad**. The independent judge
 re-scores every logged configuration.

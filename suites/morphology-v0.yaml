@@ -1,0 +1,20 @@
+id: morphology-v0
+version: 0
+status: active
+description: >
+  Morphology suite. Every candidate passed the revised URDF versus MJCF gate.
+  The URDF is the source of truth for kinematics and joint limits.
+protocol: PROTOCOL.md
+tasks:
+  - reach/rizon-bimanual-cold-v0
+  - reach/rizon-bimanual-warm-v0
+  - bimanual/rizon-carry-v0
+  - reach/fr3-duo-cold-v0
+  - reach/fr3-duo-warm-v0
+  - bimanual/fr3-carry-v0
+  - reach/yam-cold-v0
+  - reach/yam-warm-v0
+  - wholebody/rby1m-cold-v0
+  - wholebody/rby1m-warm-v0
+  - wholebody/rby1a-cold-v0
+  - wholebody/rby1a-warm-v0

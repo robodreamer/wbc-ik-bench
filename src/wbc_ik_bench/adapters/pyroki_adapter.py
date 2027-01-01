@@ -90,13 +90,24 @@ class PyrokiAdapter(CpuAdapterBase):
                 continue
             joint_id = self.pin_model.getJointId(name)
             indices.append(int(self.pin_model.idx_qs[joint_id]))
+        self._q_nq = []
+        for name in self.actuated_names:
+            if not self.pin_model.existJointName(name):
+                self._q_nq.append(1)
+                continue
+            joint_id = self.pin_model.getJointId(name)
+            self._q_nq.append(int(self.pin_model.joints[joint_id].nq))
         return indices
 
     def _q_to_actuated(self, q: np.ndarray) -> np.ndarray:
         q = np.asarray(q, dtype=float).reshape(-1)
         out = np.zeros(len(self.actuated_names))
         for i, idx in enumerate(self._q_index):
-            if 0 <= idx < q.size:
+            if not (0 <= idx < q.size):
+                continue
+            if self._q_nq[i] == 2 and idx + 1 < q.size:
+                out[i] = float(np.arctan2(q[idx + 1], q[idx]))
+            else:
                 out[i] = q[idx]
         return out
 
@@ -104,7 +115,12 @@ class PyrokiAdapter(CpuAdapterBase):
         q = np.asarray(q_template, dtype=float).copy()
         cfg = np.asarray(cfg, dtype=float).reshape(-1)
         for i, idx in enumerate(self._q_index):
-            if 0 <= idx < q.size and i < cfg.size:
+            if not (0 <= idx < q.size and i < cfg.size):
+                continue
+            if self._q_nq[i] == 2 and idx + 1 < q.size:
+                q[idx] = float(np.cos(cfg[i]))
+                q[idx + 1] = float(np.sin(cfg[i]))
+            else:
                 q[idx] = cfg[i]
         return q
 
@@ -119,6 +135,18 @@ class PyrokiAdapter(CpuAdapterBase):
     def _shape_key(self, targets: dict[str, np.ndarray]) -> tuple:
         assert self.robot is not None
         return (self.robot.name, tuple(sorted(targets)), bool(self.robot.floating_base))
+
+    def _joint_mask(self, frame: str):
+        """Lock the other arm when a frame belongs to one side of a bimanual robot."""
+
+        names = self.actuated_names
+        if frame.startswith("left_") and any(name.startswith("right_") for name in names):
+            mask = [0.0 if name.startswith("right_") else 1.0 for name in names]
+            return self.jnp.asarray(mask)
+        if frame.startswith("right_") and any(name.startswith("left_") for name in names):
+            mask = [0.0 if name.startswith("left_") else 1.0 for name in names]
+            return self.jnp.asarray(mask)
+        return 1.0
 
     def _pose_keys(self, targets: dict[str, np.ndarray]) -> list[str]:
         assert self.robot is not None
@@ -147,6 +175,7 @@ class PyrokiAdapter(CpuAdapterBase):
             wxyz_xyz = self._target_wxyz_xyz(pose)
             target = self.jaxlie.SE3(self.jnp.asarray(wxyz_xyz))
             if base_var is None:
+                mask = self._joint_mask(frame)
                 costs.append(
                     self.pk.costs.pose_cost_analytic_jac(
                         self.pk_robot,
@@ -155,6 +184,7 @@ class PyrokiAdapter(CpuAdapterBase):
                         self.jnp.array(idx),
                         pos_weight=self.pos_weight,
                         ori_weight=self.ori_weight,
+                        joint_mask=mask,
                     )
                 )
             else:
@@ -172,7 +202,7 @@ class PyrokiAdapter(CpuAdapterBase):
         costs.append(self.pk.costs.limit_constraint(self.pk_robot, joint_var))
         variables = [joint_var] if base_var is None else [joint_var, base_var]
         analyzed = self.jaxls.LeastSquaresProblem(costs=costs, variables=variables).analyze()
-        target_slot = self._find_target_slot(analyzed, len(pose_keys))
+        target_slot = self._find_target_slot(analyzed, pose_keys)
         return {
             "analyzed": analyzed,
             "joint_var": joint_var,
@@ -181,29 +211,74 @@ class PyrokiAdapter(CpuAdapterBase):
             "target_slot": target_slot,
         }
 
-    def _find_target_slot(self, analyzed, n_poses: int) -> tuple[int, int]:
-        """Locate the stacked (n_poses, 7) target array inside the pose cost."""
+    def _find_target_slot(self, analyzed, pose_keys: list[str]) -> list[tuple[str, int, int]]:
+        """Match each pose cost to its target by link index, not stacked-cost order.
 
+        jaxls may reorder stacked costs between analyzes. Pairing targets by
+        discovery order swaps the two hands and sends the solve more than a
+        metre off the targets.
+        """
+
+        assert self.robot is not None
+        n_poses = len(pose_keys)
+        slots = []
         for cost_index, cost in enumerate(analyzed._stacked_costs):
             leaves = self.jax.tree.leaves(cost.args)
+            target_leaf = None
+            link_index = None
             for leaf_index, leaf in enumerate(leaves):
                 shape = tuple(getattr(leaf, "shape", ()))
-                if shape == (n_poses, 7):
-                    return cost_index, leaf_index
+                if shape == (n_poses, 7) and n_poses > 1:
+                    return [(pose_keys[0], cost_index, leaf_index)]
+                if shape == (1, 7):
+                    target_leaf = leaf_index
+                # The link index is the int32 scalar stored after the target.
+                # An earlier int32 scalar is the joint variable id, which can
+                # also be a valid link index.
+                if (
+                    target_leaf is not None
+                    and leaf_index > target_leaf
+                    and shape == (1,)
+                    and str(getattr(leaf, "dtype", "")) == "int32"
+                ):
+                    value = int(np.asarray(leaf).reshape(-1)[0])
+                    if 0 <= value < len(self.pk_robot.links.names):
+                        link_index = value
+                        break
+            if target_leaf is None or link_index is None:
+                continue
+            frame = self.pk_robot.links.names[link_index]
+            matched = None
+            for key in pose_keys:
+                if self.robot.ee_frames.get(key, key) == frame:
+                    matched = key
+                    break
+            if matched is None:
+                continue
+            slots.append((matched, cost_index, target_leaf))
+        if len(slots) == n_poses and {key for key, _, _ in slots} == set(pose_keys):
+            return slots
         raise RuntimeError("cached PyRoki problem has no target pose array")
 
     def _write_targets(self, entry: dict, targets: dict[str, np.ndarray]) -> None:
         poses = as_pose_targets(targets)
-        rows = [self._target_wxyz_xyz(poses[key]) for key in entry["pose_keys"]]
-        stacked = np.stack(rows, axis=0)
-        cost_index, leaf_index = entry["target_slot"]
         analyzed = entry["analyzed"]
         costs = list(analyzed._stacked_costs)
-        cost = costs[cost_index]
-        leaves, treedef = self.jax.tree.flatten(cost.args)
-        leaves[leaf_index] = self.jnp.asarray(stacked)
-        new_args = self.jax.tree.unflatten(treedef, leaves)
-        costs[cost_index] = _replace_args(cost, new_args)
+        slots = entry["target_slot"]
+        if len(slots) == 1 and len(entry["pose_keys"]) > 1:
+            rows = [self._target_wxyz_xyz(poses[key]) for key in entry["pose_keys"]]
+            writes = [(slots[0][1], slots[0][2], np.stack(rows, axis=0))]
+        else:
+            writes = []
+            for key, cost_index, leaf_index in slots:
+                row = self._target_wxyz_xyz(poses[key])
+                writes.append((cost_index, leaf_index, row.reshape(1, 7)))
+        for cost_index, leaf_index, value in writes:
+            cost = costs[cost_index]
+            leaves, treedef = self.jax.tree.flatten(cost.args)
+            leaves[leaf_index] = self.jnp.asarray(value)
+            new_args = self.jax.tree.unflatten(treedef, leaves)
+            costs[cost_index] = _replace_args(cost, new_args)
         object.__setattr__(analyzed, "_stacked_costs", tuple(costs))
 
     def warmup(self, q: np.ndarray, targets: dict[str, np.ndarray]) -> float:

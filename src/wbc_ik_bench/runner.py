@@ -13,6 +13,13 @@ from typing import Any
 import numpy as np
 
 from wbc_ik_bench.constants import LIBRARY_CATEGORIES
+
+# JAX has to initialize before MuJoCo. Importing MuJoCo first changes the
+# two-hand PyRoki solve on the bimanual model.
+try:
+    import jax as _jax  # noqa: F401
+except ImportError:
+    pass
 from wbc_ik_bench.hardware import collect_hardware, thread_settings
 from wbc_ik_bench.judge import Judge
 from wbc_ik_bench.paths import RESULTS_DIR, ROOT
@@ -36,10 +43,10 @@ def _targets_from_problem(problem: dict[str, Any], step: int, mode: str) -> dict
         targets = {}
         for key, waypoints in problem["waypoints"].items():
             idx = min(step, len(waypoints) - 1)
-            targets[key] = np.asarray(waypoints[idx], dtype=float).reshape(4, 4)
+            targets[key] = np.array(waypoints[idx], dtype=float, copy=True).reshape(4, 4)
         return targets
     return {
-        key: np.asarray(value, dtype=float).reshape(4, 4)
+        key: np.array(value, dtype=float, copy=True).reshape(4, 4)
         for key, value in (problem.get("targets") or {}).items()
     }
 
@@ -56,7 +63,9 @@ def run_benchmark(
 ) -> dict[str, Any]:
     suite_spec = get_suite(suite) if not task_ids else {"id": suite, "tasks": task_ids}
     selected_tasks = task_ids or list(suite_spec.get("tasks") or [])
-    selected_solvers = solvers or ["dls", "embodik", "mink", "pink", "placo", "pyroki"]
+    # PyRoki runs first. Importing MuJoCo before a PyRoki solve changes the
+    # bimanual two-hand result, and mink loads MuJoCo.
+    selected_solvers = solvers or ["pyroki", "dls", "embodik", "mink", "pink", "placo"]
 
     run_id = datetime.now(UTC).strftime("run-%Y%m%dT%H%M%SZ")
     results_dir = Path(out_dir) if out_dir else RESULTS_DIR / run_id
@@ -132,7 +141,11 @@ def run_benchmark(
                     q = np.asarray(problem["q0"], dtype=float)
                     adapter.reset(q)
                     q_prev = q.copy()
-                    n_steps = 1 if solver_name == "pyroki" else task.max_steps
+                    n_steps = (
+                        1
+                        if solver_name == "pyroki" and task.mode != "tracking"
+                        else task.max_steps
+                    )
                     # Warm-up is excluded from logged solve times.
                     warm_targets = _targets_from_problem(problem, 0, task.mode)
                     warmup = getattr(adapter, "warmup", None)

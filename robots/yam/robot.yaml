@@ -1,0 +1,30 @@
+name: yam
+display_name: I2RT YAM
+optional: false
+floating_base: false
+urdf_needs_freeflyer: false
+use_morphology_joint_map: true
+nq: 6
+nv: 6
+urdf: urdf/yam.urdf
+mjcf: mjcf/yam.xml
+ee_frames:
+  ee: link_6
+mjcf_ee_frames:
+  ee: link_6
+home_q:
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+pin_joint_names:
+- joint1
+- joint2
+- joint3
+- joint4
+- joint5
+- joint6
+notes: Joint conversion uses robots/morphology_joint_map.yaml. Limits come from the
+  URDF.

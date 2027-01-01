@@ -1,0 +1,19 @@
+id: wholebody/rby1a-cold-v0
+name: wholebody_rby1a_cold
+suite: morphology-v0
+robot: rby1a
+category: qp_wbc
+mode: one_shot
+start: cold
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [left, right]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: morphology_rby1a_cold.yaml
+notes: >
+  Targets are URDF forward-kinematics samples. The wheeled base stays fixed.

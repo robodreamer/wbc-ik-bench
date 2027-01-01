@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, cursor/morphology-suite]
   pull_request:
 
 jobs:
@@ -29,6 +29,7 @@ jobs:
           python -m pip install "jax==0.6.2" "jaxlib==0.6.2" jaxlie yourdfpy jaxtyping
           python -m pip install "jaxls @ git+https://github.com/brentyi/jaxls.git@50a58be88c5ef74532f09e3f55268b4f02c490e3"
           python -m pip install --no-deps "pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"
+          python -m pip install xacro
           python scripts/fetch_robots.py
 
       - name: Lint
@@ -43,6 +44,7 @@ jobs:
       - name: FK parity, judge, registry, adapters, runner
         run: |
           if [ -f tests/test_fk_parity.py ]; then pytest tests/test_fk_parity.py tests/test_judge.py tests/test_robot_layout.py; fi
+          if [ -f tests/test_morphology_gate.py ]; then pytest tests/test_morphology_gate.py; fi
           if [ -f tests/test_registry.py ]; then pytest tests/test_registry.py; fi
           if [ -f tests/test_adapters_smoke.py ]; then pytest tests/test_adapters_smoke.py; fi
           if [ -f tests/test_pyroki_reuse.py ]; then pytest tests/test_pyroki_reuse.py -s; fi

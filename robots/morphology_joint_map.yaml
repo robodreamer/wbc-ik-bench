@@ -1,0 +1,417 @@
+description: Explicit Pinocchio-to-MuJoCo joint map. q_mj = sign * q_pin + offset.
+robots:
+  fr3_duo:
+    urdf: robots/fr3_duo/urdf/fr3_duo.urdf
+    mjcf: robots/fr3_duo/mjcf/fr3_duo.xml
+    base_pin: base
+    base_mjcf: base
+    lock_free_base: false
+    frames:
+    - pin: left_fr3v2_link8
+      mjcf: left_fr3v2_link8
+    - pin: right_fr3v2_link8
+      mjcf: right_fr3v2_link8
+    joints:
+    - pin: left_fr3v2_joint1
+      mjcf: left_fr3v2_joint1
+      sign: 1.0
+      offset: 0.0
+    - pin: left_fr3v2_joint2
+      mjcf: left_fr3v2_joint2
+      sign: 1.0
+      offset: 0.0
+    - pin: left_fr3v2_joint3
+      mjcf: left_fr3v2_joint3
+      sign: 1.0
+      offset: 0.0
+    - pin: left_fr3v2_joint4
+      mjcf: left_fr3v2_joint4
+      sign: 1.0
+      offset: 0.0
+    - pin: left_fr3v2_joint5
+      mjcf: left_fr3v2_joint5
+      sign: 1.0
+      offset: 0.0
+    - pin: left_fr3v2_joint6
+      mjcf: left_fr3v2_joint6
+      sign: 1.0
+      offset: 0.0
+    - pin: left_fr3v2_joint7
+      mjcf: left_fr3v2_joint7
+      sign: 1.0
+      offset: 0.0
+    - pin: right_fr3v2_joint1
+      mjcf: right_fr3v2_joint1
+      sign: 1.0
+      offset: 0.0
+    - pin: right_fr3v2_joint2
+      mjcf: right_fr3v2_joint2
+      sign: 1.0
+      offset: 0.0
+    - pin: right_fr3v2_joint3
+      mjcf: right_fr3v2_joint3
+      sign: 1.0
+      offset: 0.0
+    - pin: right_fr3v2_joint4
+      mjcf: right_fr3v2_joint4
+      sign: 1.0
+      offset: 0.0
+    - pin: right_fr3v2_joint5
+      mjcf: right_fr3v2_joint5
+      sign: 1.0
+      offset: 0.0
+    - pin: right_fr3v2_joint6
+      mjcf: right_fr3v2_joint6
+      sign: 1.0
+      offset: 0.0
+    - pin: right_fr3v2_joint7
+      mjcf: right_fr3v2_joint7
+      sign: 1.0
+      offset: 0.0
+    locked_mjcf: {}
+  yam:
+    urdf: robots/yam/urdf/yam.urdf
+    mjcf: robots/yam/mjcf/yam.xml
+    base_pin: base_link
+    base_mjcf: arm
+    lock_free_base: false
+    frames:
+    - pin: link_6
+      mjcf: link_6
+    joints:
+    - pin: joint1
+      mjcf: joint1
+      sign: 1.0
+      offset: 0.0
+    - pin: joint2
+      mjcf: joint2
+      sign: 1.0
+      offset: 0.0
+    - pin: joint3
+      mjcf: joint3
+      sign: 1.0
+      offset: 0.0
+    - pin: joint4
+      mjcf: joint4
+      sign: 1.0
+      offset: 0.0
+    - pin: joint5
+      mjcf: joint5
+      sign: 1.0
+      offset: 0.0
+    - pin: joint6
+      mjcf: joint6
+      sign: 1.0
+      offset: 0.0
+    locked_mjcf:
+      left_finger: 0.0
+      right_finger: 0.0
+  rizon4_bimanual:
+    urdf: robots/rizon4_bimanual/urdf/rizon4_bimanual.urdf
+    mjcf: robots/rizon4_bimanual/mjcf/rizon4_bimanual.xml
+    base_pin: left_base_link
+    base_mjcf: left_base
+    lock_free_base: false
+    frames:
+    - pin: left_link7
+      mjcf: left_link7
+    - pin: right_link7
+      mjcf: right_link7
+    joints:
+    - pin: left_joint1
+      mjcf: left_joint1
+      sign: 1.0
+      offset: 0.0
+    - pin: left_joint2
+      mjcf: left_joint2
+      sign: 1.0
+      offset: 0.0
+    - pin: left_joint3
+      mjcf: left_joint3
+      sign: 1.0
+      offset: 0.0
+    - pin: left_joint4
+      mjcf: left_joint4
+      sign: 1.0
+      offset: 0.0
+    - pin: left_joint5
+      mjcf: left_joint5
+      sign: 1.0
+      offset: 0.0
+    - pin: left_joint6
+      mjcf: left_joint6
+      sign: 1.0
+      offset: 0.0
+    - pin: left_joint7
+      mjcf: left_joint7
+      sign: 1.0
+      offset: 0.0
+    - pin: right_joint1
+      mjcf: right_joint1
+      sign: 1.0
+      offset: 0.0
+    - pin: right_joint2
+      mjcf: right_joint2
+      sign: 1.0
+      offset: 0.0
+    - pin: right_joint3
+      mjcf: right_joint3
+      sign: 1.0
+      offset: 0.0
+    - pin: right_joint4
+      mjcf: right_joint4
+      sign: 1.0
+      offset: 0.0
+    - pin: right_joint5
+      mjcf: right_joint5
+      sign: 1.0
+      offset: 0.0
+    - pin: right_joint6
+      mjcf: right_joint6
+      sign: 1.0
+      offset: 0.0
+    - pin: right_joint7
+      mjcf: right_joint7
+      sign: 1.0
+      offset: 0.0
+    locked_mjcf: {}
+  rby1m:
+    urdf: robots/rby1m/urdf/rby1m.urdf
+    mjcf: robots/rby1m/mjcf/rby1m.xml
+    base_pin: link_torso_0
+    base_mjcf: link_torso_0
+    lock_free_base: true
+    frames:
+    - pin: ee_left
+      mjcf: EE_GR_TF_L
+    - pin: ee_right
+      mjcf: EE_GR_TF_R
+    joints:
+    - pin: torso_0
+      mjcf: torso_0
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_1
+      mjcf: torso_1
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_2
+      mjcf: torso_2
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_3
+      mjcf: torso_3
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_4
+      mjcf: torso_4
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_5
+      mjcf: torso_5
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_0
+      mjcf: right_arm_0
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_1
+      mjcf: right_arm_1
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_2
+      mjcf: right_arm_2
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_3
+      mjcf: right_arm_3
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_4
+      mjcf: right_arm_4
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_5
+      mjcf: right_arm_5
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_6
+      mjcf: right_arm_6
+      sign: 1.0
+      offset: 0.0
+    - pin: gripper_finger_r1
+      mjcf: gripper_finger_r1
+      sign: -1.0
+      offset: 0.0
+    - pin: gripper_finger_r2
+      mjcf: gripper_finger_r2
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_0
+      mjcf: left_arm_0
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_1
+      mjcf: left_arm_1
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_2
+      mjcf: left_arm_2
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_3
+      mjcf: left_arm_3
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_4
+      mjcf: left_arm_4
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_5
+      mjcf: left_arm_5
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_6
+      mjcf: left_arm_6
+      sign: 1.0
+      offset: 0.0
+    - pin: gripper_finger_l1
+      mjcf: gripper_finger_l1
+      sign: -1.0
+      offset: 0.0
+    - pin: gripper_finger_l2
+      mjcf: gripper_finger_l2
+      sign: 1.0
+      offset: 0.0
+    - pin: head_0
+      mjcf: head_0
+      sign: 1.0
+      offset: 0.0
+    - pin: head_1
+      mjcf: head_1
+      sign: 1.0
+      offset: 0.0
+    locked_mjcf:
+      wheel_fr: 0.0
+      wheel_fl: 0.0
+      wheel_rr: 0.0
+      wheel_rl: 0.0
+  rby1a:
+    urdf: robots/rby1a/urdf/rby1a.urdf
+    mjcf: robots/rby1a/mjcf/rby1a.xml
+    base_pin: base
+    base_mjcf: base
+    lock_free_base: true
+    frames:
+    - pin: ee_left
+      mjcf: EE_BODY_L
+    - pin: ee_right
+      mjcf: EE_BODY_R
+    joints:
+    - pin: torso_0
+      mjcf: torso_0
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_1
+      mjcf: torso_1
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_2
+      mjcf: torso_2
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_3
+      mjcf: torso_3
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_4
+      mjcf: torso_4
+      sign: 1.0
+      offset: 0.0
+    - pin: torso_5
+      mjcf: torso_5
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_0
+      mjcf: right_arm_0
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_1
+      mjcf: right_arm_1
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_2
+      mjcf: right_arm_2
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_3
+      mjcf: right_arm_3
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_4
+      mjcf: right_arm_4
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_5
+      mjcf: right_arm_5
+      sign: 1.0
+      offset: 0.0
+    - pin: right_arm_6
+      mjcf: right_arm_6
+      sign: 1.0
+      offset: 0.0
+    - pin: gripper_finger_r1
+      mjcf: gripper_finger_r1
+      sign: 1.0
+      offset: 0.0
+    - pin: gripper_finger_r2
+      mjcf: gripper_finger_r2
+      sign: -1.0
+      offset: 0.0
+    - pin: left_arm_0
+      mjcf: left_arm_0
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_1
+      mjcf: left_arm_1
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_2
+      mjcf: left_arm_2
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_3
+      mjcf: left_arm_3
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_4
+      mjcf: left_arm_4
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_5
+      mjcf: left_arm_5
+      sign: 1.0
+      offset: 0.0
+    - pin: left_arm_6
+      mjcf: left_arm_6
+      sign: 1.0
+      offset: 0.0
+    - pin: gripper_finger_l1
+      mjcf: gripper_finger_l1
+      sign: 1.0
+      offset: 0.0
+    - pin: gripper_finger_l2
+      mjcf: gripper_finger_l2
+      sign: -1.0
+      offset: 0.0
+    - pin: head_0
+      mjcf: head_0
+      sign: 1.0
+      offset: 0.0
+    - pin: head_1
+      mjcf: head_1
+      sign: 1.0
+      offset: 0.0
+    locked_mjcf:
+      right_wheel: 0.0
+      left_wheel: 0.0

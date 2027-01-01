@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-20270101T013217Z",
+  "timestamp_utc": "2027-01-01T01:32:22Z",
+  "bench_git_commit": "4ca4975a1f6fd631c19dee18e4e21dfe2e9acbd1",
+  "libraries": {
+    "pyroki": {
+      "version": "0.0.0",
+      "commit": null,
+      "qp_solver": "jaxls-dense_cholesky",
+      "category": "single_shot_ik",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": null,
+      "jit_compile_time_s": null
+    },
+    "dls": {
+      "version": "pinocchio-dls-lm",
+      "commit": null,
+      "qp_solver": "none",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.000890310000613681,
+      "jit_compile_time_s": null
+    },
+    "embodik": {
+      "version": "0.26.0",
+      "commit": null,
+      "qp_solver": "embodik-native",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.33686580399989907,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "position_gain": 100.0,
+        "orientation_gain": 100.0,
+        "gain_units": "1/s; velocity = gain * error",
+        "gain_source": "per-step convention: gain = 1/dt so one step closes the error",
+        "posture_weight": 0.1,
+        "posture_source": "EmbodiK IK.posture weight; recommended 0.1",
+        "velocity_limits": "URDF, enable_velocity_limits(True)"
+      }
+    },
+    "mink": {
+      "version": "1.5.0",
+      "commit": null,
+      "qp_solver": "daqp",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.008139982999637141,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "posture_cost": 0.01,
+        "posture_source": "https://github.com/kevinzakka/mink/blob/main/examples/arm_panda.py",
+        "velocity_limits": "URDF velocity limits, not a uniform 10 rad/s"
+      }
+    },
+    "pink": {
+      "version": "4.4.0",
+      "commit": null,
+      "qp_solver": "quadprog",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0008567129989387468,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "posture_cost": 0.001,
+        "posture_source": "https://github.com/stephane-caron/pink/blob/main/examples/arm_ur3.py",
+        "velocity_limits": "URDF, pink.solve_ik default ConfigurationLimit and VelocityLimit"
+      }
+    },
+    "placo": {
+      "version": "0.13.0",
+      "commit": null,
+      "qp_solver": "qpmad",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0029132049985491903,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "frame_weight": 1.0,
+        "posture_weight": 1e-06,
+        "posture_source": "https://placo.readthedocs.io/en/stable/kinematics/regularization.html posture joints task weight 1e-6",
+        "velocity_limits": "URDF, solver.enable_velocity_limits(True)"
+      }
+    }
+  },
+  "hardware": {
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "cpu_count": 4,
+    "ram_gb": 15.63,
+    "os": "Linux 6.12.120+ (x86_64)",
+    "python": "3.12.3",
+    "cpu_governor": null,
+    "gpu": null,
+    "cuda": null,
+    "driver": null
+  },
+  "thread_settings": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": null
+  },
+  "cpu_governor": null,
+  "seeds": [
+    0
+  ],
+  "tolerances": {
+    "position_m": 0.001,
+    "orientation_rad": 0.01
+  },
+  "budgets": {
+    "dt": 0.01,
+    "max_steps": 200,
+    "repeats": 1,
+    "warmup_steps": 1
+  },
+  "settings_column": "recommended",
+  "notes": "CPU run. Unsupported solver/task pairs are recorded as N/A in skips.json, never as failures. JIT/compile time is stored on the manifest, not in solve_time_s.",
+  "suite": "morphology-v0",
+  "skips": [
+    {
+      "solver": "pyroki",
+      "task": "reach/rizon-bimanual-cold-v0",
+      "reason": "two-hand PyRoki solve is not repeatable across processes on this robot",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "reach/rizon-bimanual-warm-v0",
+      "reason": "two-hand PyRoki solve is not repeatable across processes on this robot",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "bimanual/rizon-carry-v0",
+      "reason": "two-hand PyRoki solve is not repeatable across processes on this robot",
+      "status": "n/a"
+    }
+  ]
+}

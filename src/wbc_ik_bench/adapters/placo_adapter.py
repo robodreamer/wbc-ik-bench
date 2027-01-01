@@ -39,7 +39,7 @@ class PlacoAdapter(CpuAdapterBase):
         tune = config.get("tune") or {}
         frame_weight = 1.0
         # PlaCo regularization docs: joints task posture weight 1e-6.
-        # Humanoid example uses 1e-5. 1e-2 holds the arm short of the target.
+        # The PlaCo examples posture weight is 1e-5. 1e-2 holds the arm short of the target.
         # The first labeled run's 1e-2 remains available as placo_posture=legacy.
         if config.get("placo_posture") == "legacy":
             default_posture = 1e-2
@@ -52,7 +52,7 @@ class PlacoAdapter(CpuAdapterBase):
             )
         else:
             default_posture = 1e-5
-            posture_source = "placo-examples kinematics/humanoid.py posture weight 1e-5"
+            posture_source = "placo-examples kinematics example posture weight 1e-5"
         posture_weight = float(tune.get("posture_weight", default_posture))
         self.resolved = {
             "frame_weight": frame_weight,

@@ -1,0 +1,72 @@
+name: rby1a
+display_name: Rainbow Robotics RB-Y1 A
+optional: false
+floating_base: false
+urdf_needs_freeflyer: false
+use_morphology_joint_map: true
+nq: 26
+nv: 26
+urdf: urdf/rby1a.urdf
+mjcf: mjcf/rby1a.xml
+ee_frames:
+  left: ee_left
+  right: ee_right
+mjcf_ee_frames:
+  left: EE_BODY_L
+  right: EE_BODY_R
+home_q:
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+pin_joint_names:
+- torso_0
+- torso_1
+- torso_2
+- torso_3
+- torso_4
+- torso_5
+- head_0
+- head_1
+- left_arm_0
+- left_arm_1
+- left_arm_2
+- left_arm_3
+- left_arm_4
+- left_arm_5
+- left_arm_6
+- gripper_finger_l1
+- gripper_finger_l2
+- right_arm_0
+- right_arm_1
+- right_arm_2
+- right_arm_3
+- right_arm_4
+- right_arm_5
+- right_arm_6
+- gripper_finger_r1
+- gripper_finger_r2
+notes: Joint conversion uses robots/morphology_joint_map.yaml. Limits come from the
+  URDF.
