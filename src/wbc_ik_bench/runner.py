@@ -56,7 +56,9 @@ def run_benchmark(
 ) -> dict[str, Any]:
     suite_spec = get_suite(suite) if not task_ids else {"id": suite, "tasks": task_ids}
     selected_tasks = task_ids or list(suite_spec.get("tasks") or [])
-    selected_solvers = solvers or ["dls", "embodik", "mink", "pink", "placo", "pyroki"]
+    # PyRoki runs first. Importing MuJoCo before a PyRoki solve changes the
+    # bimanual two-hand result, and mink loads MuJoCo.
+    selected_solvers = solvers or ["pyroki", "dls", "embodik", "mink", "pink", "placo"]
 
     run_id = datetime.now(UTC).strftime("run-%Y%m%dT%H%M%SZ")
     results_dir = Path(out_dir) if out_dir else RESULTS_DIR / run_id
