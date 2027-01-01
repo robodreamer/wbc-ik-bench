@@ -52,6 +52,10 @@ limit.
 | round 3 | [reports/mvp-cpu-round3-20261231.md](reports/mvp-cpu-round3-20261231.md) |
 | round 4 | [reports/mvp-cpu-round4-20261231.md](reports/mvp-cpu-round4-20261231.md) (superseded: stale PyRoki rows) |
 | round 5 | [reports/mvp-cpu-round5-20261231.md](reports/mvp-cpu-round5-20261231.md) |
+| morphology round 1 | [reports/morphology-cpu-20261231.md](reports/morphology-cpu-20261231.md) |
+| morphology round 2 | [reports/morphology-cpu-r2-20261231.md](reports/morphology-cpu-r2-20261231.md) |
+| morphology round 3 | [reports/morphology-cpu-r3-20261231.md](reports/morphology-cpu-r3-20261231.md) (superseded by the P16 reference run) |
+| morphology P16 reference | [reports/morphology-p16-ref-20270101.md](reports/morphology-p16-ref-20270101.md) |
 
 Task cards live in `docs/tasks/`. How to add a task or solver is in
 [CONTRIBUTING.md](CONTRIBUTING.md). Fairness rules are in

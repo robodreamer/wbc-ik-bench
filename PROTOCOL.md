@@ -4,6 +4,8 @@
 
 The morphology suite keeps the MVP scoring tolerances. Its model gate is separate. The URDF is the kinematic and limit source. The MJCF is a cross-check. One constant base transform and one constant tool transform per end effector may be fitted from a single configuration. Those transforms must then reproduce forward kinematics over at least 200 configurations within `1e-6` m and `1e-6` rad. Limit differences within `1e-4` rad are recorded. Larger differences keep the URDF limits. Joint maps are an explicit permutation plus a constant offset. Details are in `docs/morphology.md`.
 
+Reference machine: P16 (Intel Core Ultra 9 275HX) is the declared reference machine for the morphology suite. The reference rows are `results/morphology-p16-ref-20270101`. PyRoki is flagged machine-sensitive on `fr3_carry_000` and `rby1m_cold_001`; see `docs/morphology.md`.
+
 Status: frozen for the CPU MVP. Full evaluation runs start only after this file
 is in the tree. Tasks, tolerances, budgets, and metrics below are the contract.
 

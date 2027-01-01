@@ -67,4 +67,26 @@ The two-hand failure was a target mix-up. `jaxls` can stack the two pose costs i
 
 ## Carry
 
-The Rizon carry path is reachable. PyRoki runs on `bimanual/rizon-carry-v0` and scores 1.00 in `results/morphology-cpu-r3-20261231`.
+The Rizon carry path is reachable. PyRoki runs on `bimanual/rizon-carry-v0` and scores 1.00 in `results/morphology-p16-ref-20270101`.
+
+## Reference machine
+
+P16 is the declared reference machine for `morphology-v0`: Intel Core Ultra 9 275HX, Ubuntu 24.04.5 LTS (Linux 7.0.0-44-generic, x86_64), Python 3.12.3. The reference rows are `results/morphology-p16-ref-20270101` (run `run-20270101T030901Z`, scored at `e9053668`), with the report in `reports/morphology-p16-ref-20270101.md`. A second separate process on P16 produced identical scored fields on all 20407 rows. `results/morphology-cpu-r3-20261231` was recorded on an Intel Xeon and is superseded. The manifest of the reference run records the machine and solver versions under `reference_machine`.
+
+## Machine-sensitive PyRoki problems
+
+PyRoki is flagged machine-sensitive on two problems. The flag is the `machine_sensitive` list in `results/morphology-p16-ref-20270101/manifest.json`.
+
+| Solver | Task | Problem | Xeon (round 3) | P16 (reference) |
+|---|---|---|---|---|
+| PyRoki | `bimanual/fr3-carry-v0` | `fr3_carry_000` | failure | success |
+| PyRoki | `wholebody/rby1m-cold-v0` | `rby1m_cold_001` | success | failure |
+
+- `fr3_carry_000`: on the Xeon, success is False on steps 22-39. The Xeon run diverges at step 22, with right position error 116.569 mm and joint-limit violation 2.879. On P16 the right error stays near 0.0002 mm and the problem succeeds.
+- `rby1m_cold_001`: the flip goes the other way. The Xeon succeeds (left 0.005 mm, right 0.002 mm). P16 fails (left 1201.969 mm, right 331.021 mm).
+- On the same machine, scored fields are bitwise identical across two separate processes, on both the Xeon round 3 run and the P16 rerun.
+- PyRoki totals 24/32 on both machines only because the two flips cancel.
+- Mink position error differs by up to 0.042 m between the two machines, with no success flips.
+- The cause is not established beyond a sensitive initial divergence.
+
+Success counts on the P16 reference run, out of 32 problems: PlaCo 25, Pink 24, PyRoki 24, DLS 12, EmbodiK 11, Mink 5.

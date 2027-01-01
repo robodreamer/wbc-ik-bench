@@ -1,0 +1,209 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-20270101T030901Z",
+  "timestamp_utc": "2027-01-01T03:13:08Z",
+  "bench_git_commit": "e9053668c2529bf341442964bfa4479ecd90e8c3",
+  "libraries": {
+    "pyroki": {
+      "version": "0.0.0",
+      "commit": null,
+      "qp_solver": "jaxls-dense_cholesky",
+      "category": "single_shot_ik",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.43097290489822626,
+      "jit_compile_time_s": 33.69724907539785,
+      "resolved_settings": {
+        "pos_weight": 50.0,
+        "ori_weight": 10.0,
+        "rest_weight": 0.0,
+        "posture_source": "no rest cost in the recommended PyRoki IK row",
+        "floating_base": false
+      },
+      "jit_compile_time_by_task_s": {
+        "reach/rizon-bimanual-cold-v0": 3.7658860909286886,
+        "reach/rizon-bimanual-warm-v0": 3.320566425099969,
+        "bimanual/rizon-carry-v0": 3.140399083029479,
+        "reach/fr3-duo-cold-v0": 2.9961601379327476,
+        "reach/fr3-duo-warm-v0": 2.72849450702779,
+        "bimanual/fr3-carry-v0": 2.542846461990848,
+        "reach/yam-cold-v0": 2.1011854361277074,
+        "reach/yam-warm-v0": 1.510758665157482,
+        "wholebody/rby1m-cold-v0": 3.2340851260814816,
+        "wholebody/rby1m-warm-v0": 2.567826823098585,
+        "wholebody/rby1a-cold-v0": 3.1320965259801596,
+        "wholebody/rby1a-warm-v0": 2.6569437929429114
+      }
+    },
+    "dls": {
+      "version": "pinocchio-dls-lm",
+      "commit": null,
+      "qp_solver": "none",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0012748469598591328,
+      "jit_compile_time_s": null
+    },
+    "embodik": {
+      "version": "0.26.0",
+      "commit": null,
+      "qp_solver": "embodik-native",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.4397584970574826,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "position_gain": 100.0,
+        "orientation_gain": 100.0,
+        "gain_units": "1/s; velocity = gain * error",
+        "gain_source": "per-step convention: gain = 1/dt so one step closes the error",
+        "posture_weight": 0.1,
+        "posture_source": "EmbodiK IK.posture weight; recommended 0.1",
+        "velocity_limits": "URDF, enable_velocity_limits(True)"
+      }
+    },
+    "mink": {
+      "version": "1.5.0",
+      "commit": null,
+      "qp_solver": "daqp",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.03589431312866509,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "posture_cost": 0.01,
+        "posture_source": "https://github.com/kevinzakka/mink/blob/main/examples/arm_panda.py",
+        "velocity_limits": "URDF velocity limits, not a uniform 10 rad/s"
+      }
+    },
+    "pink": {
+      "version": "4.4.0",
+      "commit": null,
+      "qp_solver": "quadprog",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0012067260686308146,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "posture_cost": 0.001,
+        "posture_source": "https://github.com/stephane-caron/pink/blob/main/examples/arm_ur3.py",
+        "velocity_limits": "URDF, pink.solve_ik default ConfigurationLimit and VelocityLimit"
+      }
+    },
+    "placo": {
+      "version": "0.13.0",
+      "commit": null,
+      "qp_solver": "qpmad",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0009026499465107918,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "frame_weight": 1.0,
+        "posture_weight": 1e-06,
+        "posture_source": "https://placo.readthedocs.io/en/stable/kinematics/regularization.html posture joints task weight 1e-6",
+        "velocity_limits": "URDF, solver.enable_velocity_limits(True)"
+      }
+    }
+  },
+  "hardware": {
+    "cpu_model": "Intel(R) Core(TM) Ultra 9 275HX",
+    "cpu_count": 24,
+    "ram_gb": 62.22,
+    "os": "Linux 7.0.0-44-generic (x86_64)",
+    "python": "3.12.3",
+    "cpu_governor": "powersave",
+    "gpu": null,
+    "cuda": null,
+    "driver": null
+  },
+  "thread_settings": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": null
+  },
+  "cpu_governor": "powersave",
+  "seeds": [
+    0
+  ],
+  "tolerances": {
+    "position_m": 0.001,
+    "orientation_rad": 0.01
+  },
+  "budgets": {
+    "dt": 0.01,
+    "max_steps": 200,
+    "repeats": 1,
+    "warmup_steps": 1
+  },
+  "settings_column": "recommended",
+  "notes": "CPU run. Unsupported solver/task pairs are recorded as N/A in skips.json, never as failures. JIT/compile time is stored on the manifest, not in solve_time_s.",
+  "suite": "morphology-v0",
+  "skips": [],
+  "reference_machine": {
+    "name": "P16",
+    "role": "declared reference machine for the morphology-v0 suite",
+    "cpu_model": "Intel(R) Core(TM) Ultra 9 275HX",
+    "os": "Ubuntu 24.04.5 LTS, Linux 7.0.0-44-generic (x86_64)",
+    "python": "3.12.3",
+    "solver_versions": {
+      "pyroki": "0.0.0",
+      "dls": "pinocchio-dls-lm",
+      "embodik": "0.26.0",
+      "mink": "1.5.0",
+      "pink": "4.4.0",
+      "placo": "0.13.0"
+    },
+    "dependency_versions": {
+      "jax": "0.6.2",
+      "jaxlib": "0.6.2",
+      "jaxls": "git 50a58be88c5ef74532f09e3f55268b4f02c490e3",
+      "pyroki": "git 388e43e1fc0d0ee382968d3dd72970fd62a0450c",
+      "pin": "4.1.0",
+      "pin-pink": "4.4.0",
+      "placo": "0.13.0",
+      "mink": "1.5.0",
+      "embodik": "0.26.0",
+      "mujoco": "4.2.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "daqp": "0.12.1",
+      "osqp": "1.1.3",
+      "proxsuite": "0.8.4",
+      "qpsolvers": "4.14.0"
+    }
+  },
+  "publication": {
+    "results_dir": "results/morphology-p16-ref-20270101",
+    "source_run": "P16 verification rerun run1 of head e9053668c2529bf341442964bfa4479ecd90e8c3; a second separate process (run2) produced identical scored fields on 20407/20407 rows",
+    "supersedes": "results/morphology-cpu-r3-20261231",
+    "report": "reports/morphology-p16-ref-20270101.md"
+  },
+  "machine_sensitive": [
+    {
+      "library": "pyroki",
+      "task": "bimanual/fr3-carry-v0",
+      "problem_id": "fr3_carry_000",
+      "reference_success": true,
+      "other_machine": "Intel(R) Xeon(R) Processor (results/morphology-cpu-r3-20261231)",
+      "other_machine_success": false,
+      "evidence": "Xeon run diverges at step 22: right position error 116.569 mm, joint-limit violation 2.879; success is False on steps 22-39. P16 stays near 0.0002 mm and succeeds."
+    },
+    {
+      "library": "pyroki",
+      "task": "wholebody/rby1m-cold-v0",
+      "problem_id": "rby1m_cold_001",
+      "reference_success": false,
+      "other_machine": "Intel(R) Xeon(R) Processor (results/morphology-cpu-r3-20261231)",
+      "other_machine_success": true,
+      "evidence": "Xeon: success, left 0.005 mm, right 0.002 mm. P16: failure, left 1201.969 mm, right 331.021 mm."
+    }
+  ]
+}

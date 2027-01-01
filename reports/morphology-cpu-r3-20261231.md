@@ -1,5 +1,7 @@
 # wbc-ik-bench report `run-20270101T022810Z`
 
+Superseded by the P16 reference run [reports/morphology-p16-ref-20270101.md](morphology-p16-ref-20270101.md) (`results/morphology-p16-ref-20270101`). This run was recorded on an Intel Xeon. PyRoki differs from the P16 reference on `fr3_carry_000` and `rby1m_cold_001`; see `docs/morphology.md`.
+
 Manifest
 
 ```json

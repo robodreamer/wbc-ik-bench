@@ -1,0 +1,29 @@
+{
+  "run_id": "run-20270101T030901Z",
+  "rows": 20407,
+  "solvers": [
+    "pyroki",
+    "dls",
+    "embodik",
+    "mink",
+    "pink",
+    "placo"
+  ],
+  "tasks": [
+    "reach/rizon-bimanual-cold-v0",
+    "reach/rizon-bimanual-warm-v0",
+    "bimanual/rizon-carry-v0",
+    "reach/fr3-duo-cold-v0",
+    "reach/fr3-duo-warm-v0",
+    "bimanual/fr3-carry-v0",
+    "reach/yam-cold-v0",
+    "reach/yam-warm-v0",
+    "wholebody/rby1m-cold-v0",
+    "wholebody/rby1m-warm-v0",
+    "wholebody/rby1a-cold-v0",
+    "wholebody/rby1a-warm-v0"
+  ],
+  "settings": "recommended",
+  "repeats": 1,
+  "max_problems": null
+}
