@@ -24,7 +24,7 @@ from wbc_ik_bench.judge import Judge, pose_from_target
 from wbc_ik_bench.paths import PROBLEMS_DIR, ROOT
 from wbc_ik_bench.robot import home_configuration_pin
 
-SCORED_COUNT = 25
+SCORED_COUNT = 20
 TRACK_COUNT = 10
 TRACK_STEPS = 40
 

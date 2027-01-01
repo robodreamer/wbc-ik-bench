@@ -8,7 +8,7 @@ The frozen `mvp` and `morphology-v0` suites and their published results are unch
 
 Scored counts:
 
-- Reach, whole-body, limits, and collision tasks: 25 problems.
+- Reach, whole-body, limits, and collision tasks: 20 problems. A 25-problem `mvp-v1` run was still going at 31 minutes, so the scored count was reduced to 20.
 - Tracking and carry tasks: 10 trajectories.
 - Tracking and carry trajectories have 40 waypoints. The runner step budget matches that length.
 

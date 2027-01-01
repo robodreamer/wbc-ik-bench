@@ -22,7 +22,7 @@ def test_v1_scored_witnesses_pass_the_judge() -> None:
             if task_id.startswith("tracking/") or task_id.startswith("bimanual/"):
                 assert len(task.problems) == 10
             else:
-                assert len(task.problems) == 25
+                assert len(task.problems) == 20
             judge = Judge(task.robot)
             for problem in task.problems:
                 witness = np.asarray(problem["witness_q"], dtype=float)
