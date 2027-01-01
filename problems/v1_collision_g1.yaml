@@ -2223,7 +2223,7 @@ problems:
   - 0.7533588516534682
   reachable: true
 appendix:
-- problem_id: collision_g1_000
+- problem_id: collision_g1_reject_000
   q0:
   - 0.0
   - 0.0
@@ -2335,7 +2335,7 @@ appendix:
   - 1.0629808076287577
   reachable: false
   appendix_reason: witness misses the judge tolerance
-- problem_id: collision_g1_001
+- problem_id: collision_g1_reject_001
   q0:
   - 0.0
   - 0.0
@@ -2447,7 +2447,7 @@ appendix:
   - -1.1071510671460756
   reachable: false
   appendix_reason: witness misses the judge tolerance
-- problem_id: collision_g1_002
+- problem_id: collision_g1_reject_002
   q0:
   - 0.0
   - 0.0

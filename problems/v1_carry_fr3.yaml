@@ -13203,7 +13203,7 @@ problems:
       - 1.0
     - *id020
 appendix:
-- problem_id: carry_fr3_002
+- problem_id: carry_fr3_reject_000
   q0:
   - 1.0140910697884542
   - 1.494835264743833
@@ -14524,7 +14524,7 @@ appendix:
       - 1.0
     - *id022
   appendix_reason: carry witness misses the judge tolerance
-- problem_id: carry_fr3_002
+- problem_id: carry_fr3_reject_001
   q0:
   - -0.4082631137399946
   - 0.4881917028548497
@@ -15845,7 +15845,7 @@ appendix:
       - 1.0
     - *id024
   appendix_reason: carry witness misses the judge tolerance
-- problem_id: carry_fr3_002
+- problem_id: carry_fr3_reject_002
   q0:
   - 0.4730051056600213
   - -1.6076133107908388

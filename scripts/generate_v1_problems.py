@@ -206,6 +206,7 @@ def generate_reach(task: dict, seed: int, count: int, warm: bool) -> tuple[list,
         if _judge_ok(judge, task, witness, targets):
             scored.append(problem)
         elif len(appendix) < 3:
+            problem["problem_id"] = f"{task['name']}_reject_{len(appendix):03d}"
             problem["reachable"] = False
             problem["appendix_reason"] = "witness misses the judge tolerance"
             appendix.append(problem)
@@ -298,6 +299,7 @@ def generate_carry(task: dict, seed: int, count: int) -> tuple[list, list]:
         if _judge_ok(judge, task, witness, final_targets):
             scored.append(problem)
         elif len(appendix) < 3:
+            problem["problem_id"] = f"{task['name']}_reject_{len(appendix):03d}"
             problem["reachable"] = False
             problem["appendix_reason"] = "carry witness misses the judge tolerance"
             appendix.append(problem)

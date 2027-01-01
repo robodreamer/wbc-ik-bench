@@ -13203,7 +13203,7 @@ problems:
       - 1.0
     - *id020
 appendix:
-- problem_id: carry_rizon_000
+- problem_id: carry_rizon_reject_000
   q0:
   - -2.791276849418587
   - -0.5236791077171412
@@ -14524,7 +14524,7 @@ appendix:
       - 1.0
     - *id022
   appendix_reason: carry witness misses the judge tolerance
-- problem_id: carry_rizon_001
+- problem_id: carry_rizon_reject_001
   q0:
   - -1.6923373561208168
   - 1.662166247381001
@@ -15845,7 +15845,7 @@ appendix:
       - 1.0
     - *id024
   appendix_reason: carry witness misses the judge tolerance
-- problem_id: carry_rizon_002
+- problem_id: carry_rizon_reject_002
   q0:
   - 0.4759363008927173
   - 0.5673634111928907

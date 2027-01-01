@@ -51,7 +51,9 @@ def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     denom = 1.0 + z * z / n
     center = (phat + z * z / (2.0 * n)) / denom
     margin = z * np.sqrt(phat * (1.0 - phat) / n + z * z / (4.0 * n * n)) / denom
-    return (float(center - margin), float(center + margin))
+    low = max(0.0, float(center - margin))
+    high = min(1.0, float(center + margin))
+    return (low, high)
 
 
 def _problem_success(items: list[dict]) -> bool:
@@ -70,6 +72,7 @@ def _category_of(task_id: str) -> str:
 def write_v1_report(
     results_dir: Path, manifest: dict, rows: list[dict], skips: list[dict]
 ) -> list[str]:
+    suite_name = str(manifest.get("suite") or "")
     """Success tables for a v1 suite. Appendix problems are reported, not ranked."""
     grouped: dict[tuple, list[dict]] = defaultdict(list)
     for row in rows:
@@ -110,7 +113,7 @@ def write_v1_report(
             lo, hi = _wilson(k, n)
             lines.append(f"| {library} | {task} | {k}/{n} | [{lo:.3f}, {hi:.3f}] |")
             task_rates[task].append((library, k / n if n else 0.0))
-            cat = _category_of(task)
+            cat = "morphology" if suite_name == "morphology-v1" else _category_of(task)
             per_cat[(library, cat)][0] += k
             per_cat[(library, cat)][1] += n
         lines.append("")
