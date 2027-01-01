@@ -1,0 +1,6 @@
+id: collision-v0
+version: 0
+status: planned
+description: Later world-collision suite. MVP keeps only G1 self-collision.
+tasks:
+  - collision/g1-self-v0

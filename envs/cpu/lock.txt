@@ -1,0 +1,10 @@
+# Versions observed while building the CPU MVP on 2026-12-31.
+# This is a record of the first development environment, not a full pip freeze of every transitive wheel.
+embodik==0.26.0
+mink==1.5.0
+pin-pink==4.4.0
+placo==0.13.0
+pin==4.1.0
+mujoco==4.2.0
+qpsolvers==4.14.0
+numpy==2.6.0

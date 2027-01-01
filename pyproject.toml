@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wbc-ik-bench"
+version = "0.1.0"
+description = "Cross-library inverse kinematics and whole-body IK benchmark"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Andy Park", email = "andypark.purdue@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+    "jsonschema>=4.20",
+]
+
+[project.optional-dependencies]
+judge = [
+    "pin>=3.8",
+    "mujoco>=3.10",
+]
+report = [
+    "matplotlib>=3.8",
+    "pandas>=2.1",
+    "pyarrow>=14",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+cpu = [
+    "wbc-ik-bench[judge,report,dev]",
+    "embodik==0.26.0",
+    "mink==1.5.0",
+    "pin-pink==4.4.0",
+    "placo==0.13.0",
+    "qpsolvers[daqp,quadprog,osqp,proxqp]>=4.12",
+]
+
+[project.scripts]
+wbcbench = "wbc_ik_bench.cli:main"
+wbc-ik-bench = "wbc_ik_bench.cli:main"
+
+[project.entry-points."wbcbench.solvers"]
+dls = "wbc_ik_bench.adapters.dls:DlsAdapter"
+embodik = "wbc_ik_bench.adapters.embodik_adapter:EmbodiKAdapter"
+mink = "wbc_ik_bench.adapters.mink_adapter:MinkAdapter"
+pink = "wbc_ik_bench.adapters.pink_adapter:PinkAdapter"
+placo = "wbc_ik_bench.adapters.placo_adapter:PlacoAdapter"
+pyroki = "wbc_ik_bench.adapters.pyroki_adapter:PyrokiAdapter"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+wbc_ik_bench = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP"]

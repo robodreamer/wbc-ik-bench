@@ -1,0 +1,21 @@
+id: reach/panda-v0
+alias_of: reach/panda-cold-v0
+name: t1_panda_reach
+suite: core-v0
+robot: panda
+category: qp_wbc
+mode: one_shot
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [ee]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: t1_panda_reach.yaml
+notes: >
+  Single-target Panda reach. Targets are seeded FK samples from reachable
+  configurations, plus a cold start from home. One-shot and tracking are
+  reported separately by the runner.

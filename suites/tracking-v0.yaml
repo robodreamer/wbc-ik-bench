@@ -1,0 +1,8 @@
+id: tracking-v0
+version: 0
+status: active
+description: Streamed Cartesian tracking on Panda at a fixed control rate.
+tasks:
+  - tracking/panda-circle-v0
+  - tracking/panda-line-v0
+  - tracking/panda-figure8-v0

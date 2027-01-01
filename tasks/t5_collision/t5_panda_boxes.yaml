@@ -1,0 +1,21 @@
+id: collision/panda-boxes-v0
+name: t5_panda_boxes
+suite: deferred-v0
+status: deferred
+robot: panda
+category: qp_wbc
+mode: one_shot
+dt: 0.01
+max_steps: 250
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames: [ee]
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: true
+  collision_margin_m: 0.0
+problem_file: t5_panda_boxes.yaml
+notes: >
+  Original box scene defined in this repo. CppFlow/TORM path files are not
+  redistributed in the MVP. Success requires the shared MuJoCo collision judge.

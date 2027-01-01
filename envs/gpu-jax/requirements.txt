@@ -1,0 +1,13 @@
+# Isolated JAX / PyRoki environment. Pin git commits; PyRoki is not on PyPI.
+# jaxls @ git+https://github.com/brentyi/jaxls.git@50a58be88c5ef74532f09e3f55268b4f02c490e3
+# pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c
+jax>=0.4.30
+jaxlib>=0.4.30
+jaxlie>=1.0.0
+jax_dataclasses>=1.0.0
+jaxtyping
+loguru
+yourdfpy
+trimesh
+tyro
+numpy>=1.26

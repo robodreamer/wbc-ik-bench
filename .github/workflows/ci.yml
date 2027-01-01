@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  cpu-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU env
+        run: |
+          python -m pip install -U pip
+          python -m pip install -e ".[dev,judge,report]"
+          python -m pip install -r envs/cpu/requirements.txt
+          python -m pip install "jax==0.6.2" "jaxlib==0.6.2" jaxlie yourdfpy jaxtyping
+          python -m pip install "jaxls @ git+https://github.com/brentyi/jaxls.git@50a58be88c5ef74532f09e3f55268b4f02c490e3"
+          python -m pip install --no-deps "pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"
+          python scripts/fetch_robots.py
+
+      - name: Lint
+        run: ruff check src tests scripts
+
+      - name: Schema and interface tests
+        run: pytest tests/test_schema.py
+
+      - name: Import every adapter
+        run: pytest tests/test_adapter_imports.py
+
+      - name: FK parity, judge, registry, adapters, runner
+        run: |
+          if [ -f tests/test_fk_parity.py ]; then pytest tests/test_fk_parity.py tests/test_judge.py tests/test_robot_layout.py; fi
+          if [ -f tests/test_registry.py ]; then pytest tests/test_registry.py; fi
+          if [ -f tests/test_adapters_smoke.py ]; then pytest tests/test_adapters_smoke.py; fi
+          if [ -f tests/test_pyroki_reuse.py ]; then pytest tests/test_pyroki_reuse.py -s; fi
+          if [ -f tests/test_runner_smoke.py ]; then pytest tests/test_runner_smoke.py; fi
+          if [ -f tests/test_template_adapter.py ]; then pytest tests/test_template_adapter.py; fi
+          wbcbench list tasks

@@ -1,0 +1,19 @@
+id: deferred-v0
+version: 0
+status: planned
+description: >
+  Registry slots deferred from the CPU MVP: world-collision scenes, Cartesian
+  path planning, CppFlow/TORM, H1, mobile manipulators, TSID, TRAC-IK, IKFlow,
+  GPU/JAX, and retargeting.
+tasks: []
+slots:
+  - world-collision
+  - cartesian-path-planning
+  - cppflow-torm
+  - h1
+  - mobile-manipulator
+  - tsid
+  - trac-ik
+  - ikflow
+  - gpu-jax
+  - retargeting

@@ -1,0 +1,26 @@
+[
+  {
+    "solver": "dls",
+    "task": "collision/g1-self-v0",
+    "reason": "solver does not declare collision support",
+    "status": "n/a"
+  },
+  {
+    "solver": "pyroki",
+    "task": "tracking/panda-circle-v0",
+    "reason": "single-shot solver is not ranked on path tracking",
+    "status": "n/a"
+  },
+  {
+    "solver": "pyroki",
+    "task": "tracking/panda-line-v0",
+    "reason": "single-shot solver is not ranked on path tracking",
+    "status": "n/a"
+  },
+  {
+    "solver": "pyroki",
+    "task": "tracking/panda-figure8-v0",
+    "reason": "single-shot solver is not ranked on path tracking",
+    "status": "n/a"
+  }
+]

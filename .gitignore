@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.env
+
+# Tooling
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local environments
+.pixi/
+envs/**/.venv/
+
+# Run artifacts that are regenerated
+reports/*.png
+reports/*.pdf
+!reports/.gitkeep
+results/**/rows.jsonl
+
+# Fetched robot models. Specs, licenses, and collision primitives stay in git.
+robots/.cache/
+robots/panda/urdf/
+robots/panda/mjcf/
+robots/g1/urdf/
+robots/g1/mjcf/
+robots/talos/
+
+# Fetched robot models. Specs and license notices stay in git.
+robots/.cache/
+robots/panda/urdf/
+robots/panda/mjcf/
+robots/g1/urdf/
+robots/g1/mjcf/
+robots/talos/
+
+# Editor
+.idea/
+.vscode/
+*.swp
+.DS_Store

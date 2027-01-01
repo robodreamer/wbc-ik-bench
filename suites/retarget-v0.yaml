@@ -1,0 +1,8 @@
+id: retarget-v0
+version: 0
+status: planned
+description: >
+  Planned motion tracking and retargeting track. Leave room for FRDV
+  (DARoSLab/FRDV), GMR, soma-retargeter, and Shooting for Contact.
+  This repository does not redistribute LAFAN1 or other NC-ND data.
+tasks: []
