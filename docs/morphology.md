@@ -67,4 +67,4 @@ The two-hand failure was a target mix-up. `jaxls` can stack the two pose costs i
 
 ## Carry
 
-The Rizon carry path is reachable. PyRoki runs on `bimanual/rizon-carry-v0` and is scored.
+The Rizon carry path is reachable. PyRoki runs on `bimanual/rizon-carry-v0` and scores 1.00 in `results/morphology-cpu-r3-20261231`.
