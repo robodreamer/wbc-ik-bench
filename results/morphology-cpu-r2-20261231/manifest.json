@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "run_id": "run-20270101T014907Z",
-  "timestamp_utc": "2027-01-01T01:49:25Z",
-  "bench_git_commit": "8d123a126cd5bdff66c9e052a953af56b3fd4596",
+  "run_id": "run-20270101T015256Z",
+  "timestamp_utc": "2027-01-01T01:53:14Z",
+  "bench_git_commit": "cd14201c5472b970f72d7f12b8058e82bb301219",
   "libraries": {
     "pyroki": {
       "version": "0.0.0",
@@ -11,8 +11,8 @@
       "category": "single_shot_ik",
       "available": true,
       "unavailable_reason": null,
-      "setup_time_s": 0.2755179150008189,
-      "jit_compile_time_s": 12.043170750001082,
+      "setup_time_s": 0.27288009299991245,
+      "jit_compile_time_s": 11.879531570999461,
       "resolved_settings": {
         "pos_weight": 50.0,
         "ori_weight": 10.0,
@@ -21,9 +21,9 @@
         "floating_base": false
       },
       "jit_compile_time_by_task_s": {
-        "reach/rizon-bimanual-cold-v0": 4.7237468940002145,
-        "reach/rizon-bimanual-warm-v0": 3.6528082990007533,
-        "bimanual/rizon-carry-v0": 3.6666155570001138
+        "reach/rizon-bimanual-cold-v0": 4.71125027800008,
+        "reach/rizon-bimanual-warm-v0": 3.566510766000647,
+        "bimanual/rizon-carry-v0": 3.6017705269987346
       }
     },
     "dls": {
@@ -33,7 +33,7 @@
       "category": "qp_wbc",
       "available": true,
       "unavailable_reason": null,
-      "setup_time_s": 0.0011057530009566108,
+      "setup_time_s": 0.0010542979998717783,
       "jit_compile_time_s": null
     },
     "embodik": {
@@ -43,7 +43,7 @@
       "category": "qp_wbc",
       "available": true,
       "unavailable_reason": null,
-      "setup_time_s": 0.3579474179987301,
+      "setup_time_s": 0.36000186999990547,
       "jit_compile_time_s": null,
       "resolved_settings": {
         "position_gain": 100.0,
@@ -62,7 +62,7 @@
       "category": "qp_wbc",
       "available": true,
       "unavailable_reason": null,
-      "setup_time_s": 0.014587547999326489,
+      "setup_time_s": 0.014019342999745277,
       "jit_compile_time_s": null,
       "resolved_settings": {
         "posture_cost": 0.01,
@@ -77,7 +77,7 @@
       "category": "qp_wbc",
       "available": true,
       "unavailable_reason": null,
-      "setup_time_s": 0.000917710000067018,
+      "setup_time_s": 0.0008827389992802637,
       "jit_compile_time_s": null,
       "resolved_settings": {
         "posture_cost": 0.001,
@@ -92,7 +92,7 @@
       "category": "qp_wbc",
       "available": true,
       "unavailable_reason": null,
-      "setup_time_s": 0.004458629000509973,
+      "setup_time_s": 0.004533944000286283,
       "jit_compile_time_s": null,
       "resolved_settings": {
         "frame_weight": 1.0,
