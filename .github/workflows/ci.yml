@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, cursor/morphology-suite]
+    branches: [main, cursor/morphology-suite, cursor/v1-problem-scaling]
   pull_request:
 
 jobs:

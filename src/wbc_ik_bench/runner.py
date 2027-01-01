@@ -135,8 +135,11 @@ def run_benchmark(
             if resolved:
                 library_manifest[solver_name]["resolved_settings"] = resolved
 
-            problems = task.problems[: max_problems or len(task.problems)]
-            for problem in problems:
+            scored_problems = task.problems[: max_problems or len(task.problems)]
+            appendix_problems = list(task.extra.get("appendix_problems") or [])
+            problems = [(problem, "scored") for problem in scored_problems]
+            problems.extend((problem, "appendix") for problem in appendix_problems)
+            for problem, problem_split in problems:
                 for repeat in range(repeats):
                     q = np.asarray(problem["q0"], dtype=float)
                     adapter.reset(q)
@@ -206,6 +209,7 @@ def run_benchmark(
                             "constraint_ignored": False,
                             "peak_rss_bytes": None,
                             "suite": suite,
+                            "problem_split": problem_split,
                         }
                         validate_row(row)
                         rows.append(row)

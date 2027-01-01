@@ -160,6 +160,7 @@ ROW_SCHEMA: dict[str, Any] = {
         "constraint_ignored": {"type": "boolean"},
         "peak_rss_bytes": {"type": ["integer", "null"]},
         "suite": {"type": "string"},
+        "problem_split": {"enum": ["scored", "appendix"]},
     },
 }
 

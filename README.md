@@ -35,6 +35,8 @@ tolerances, and seeds.
 | `tracking-v0` | active | `tracking/panda-circle-v0`, `tracking/panda-line-v0`, `tracking/panda-figure8-v0` |
 | `collision-v0` | planned | `collision/g1-self-v0` |
 | `morphology-v0` | active | Rizon, FR3 Duo, YAM, RB-Y1 M, and RB-Y1 A tasks listed in `suites/morphology-v0.yaml` |
+| `mvp-v1` | active | Scaled MVP tasks listed in `suites/mvp-v1.yaml`. The frozen `mvp` suite is unchanged. |
+| `morphology-v1` | active | Scaled morphology tasks listed in `suites/morphology-v1.yaml`. |
 | `gpu-batch-v0` | planned | GPU / JAX batch track |
 | `retarget-v0` | planned | Motion tracking and retargeting |
 

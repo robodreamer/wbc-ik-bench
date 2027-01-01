@@ -1,0 +1,22 @@
+id: wholebody/g1-conflict-v1
+name: wholebody_g1_conflict
+suite: mvp-v1
+robot: g1
+category: qp_wbc
+mode: tracking
+start: cold
+dt: 0.01
+max_steps: 40
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames:
+- left_hand
+- right_hand
+- left_foot
+- right_foot
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+  com_support: true
+problem_file: v1_wholebody_g1_conflict.yaml

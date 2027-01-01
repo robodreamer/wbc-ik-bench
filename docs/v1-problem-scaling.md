@@ -1,0 +1,45 @@
+# v1 problem scaling
+
+The frozen `mvp` and `morphology-v0` suites and their published results are unchanged. The v1 suites are `mvp-v1` and `morphology-v1`. Task ids end in `-v1`.
+
+## Generator
+
+`scripts/generate_v1_problems.py` writes `problems/v1_*.yaml`.
+
+Scored counts:
+
+- Reach, whole-body, limits, and collision tasks: 25 problems.
+- Tracking and carry tasks: 10 trajectories.
+- Tracking and carry trajectories have 40 waypoints. The runner step budget matches that length.
+
+Each scored problem stores `witness_q`. The generator accepts the problem only when the independent judge scores that witness inside 1 mm / 0.01 rad, inside the URDF joint limits, and, where the task scores them, inside the collision and center-of-mass checks.
+
+Reach targets are forward kinematics of the witness. Tracking waypoints are forward kinematics of a straight joint-space path, and every waypoint witness is checked. Carry waypoints translate both hand targets by 8 cm along world x. The carry witness is a damped-least-squares configuration, accepted only after the judge scores it.
+
+## Seeds
+
+Frozen problem seeds are 0 through 9. The tuning helper uses seed 1. Those seeds are held out from v1 generation.
+
+| Suite | Scored seeds |
+|---|---|
+| `mvp-v1` | 11001 through 11012, one seed per task file in sorted order |
+| `morphology-v1` | 12001 through 12012, one seed per task file in sorted order |
+
+## Trap rule
+
+A generated candidate is an appendix problem when its stored witness misses the judge tolerance. Appendix problems are run and reported. They are not counted in success or rank.
+
+The generator keeps at most three witness-miss candidates per task, plus the intentional appendix rows:
+
+- `limits/panda-v1` stores three unreachable targets whose home witness misses the tolerance.
+- `reach/panda-warm-v1` stores the frozen `warm_panda_001` row. Every solver failed that frozen row. Its stored best-achievable configuration meets the tolerance, and the failure is a local trap near a joint limit.
+
+## Leaderboards
+
+PyRoki is reported on a one-shot leaderboard. DLS, EmbodiK, Mink, Pink, and PlaCo are reported on a differential leaderboard. The budgets differ: PyRoki gets one solve and is not scored on per-step velocity, while the differential solvers get the task step budget and the velocity check. A matched one-step budget would change the frozen protocol, so the boards stay separate.
+
+Success is k/n with a 95% Wilson interval. Category totals pool the scored problems in reach, wholebody, tracking, limits, collision, bimanual, or morphology task groups. Mean rank is printed only in the appendix and is not a headline metric.
+
+## Auto-tuned row
+
+PROTOCOL describes an auto-tuned row with the same number of Optuna trials per library on a held-out set. `src/wbc_ik_bench/tune.py` contains that helper, and the CLI accepts `--settings autotuned`. The runner does not load tuned parameters, and no published result uses the auto-tuned row. This round does not build that row.

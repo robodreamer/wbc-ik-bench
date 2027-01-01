@@ -44,6 +44,134 @@ def _warm_panda_note() -> str:
     return ""
 
 
+def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
+    if n <= 0:
+        return (float("nan"), float("nan"))
+    phat = k / n
+    denom = 1.0 + z * z / n
+    center = (phat + z * z / (2.0 * n)) / denom
+    margin = z * np.sqrt(phat * (1.0 - phat) / n + z * z / (4.0 * n * n)) / denom
+    return (float(center - margin), float(center + margin))
+
+
+def _problem_success(items: list[dict]) -> bool:
+    if not items:
+        return False
+    if items[0].get("mode") == "tracking":
+        return all(bool(item["success"]) for item in items)
+    final = max(items, key=lambda item: int(item["step"]))
+    return bool(final["success"])
+
+
+def _category_of(task_id: str) -> str:
+    return task_id.split("/", 1)[0]
+
+
+def write_v1_report(
+    results_dir: Path, manifest: dict, rows: list[dict], skips: list[dict]
+) -> list[str]:
+    """Success tables for a v1 suite. Appendix problems are reported, not ranked."""
+    grouped: dict[tuple, list[dict]] = defaultdict(list)
+    for row in rows:
+        key = (
+            row["library"],
+            row["task"],
+            row["problem_id"],
+            row.get("problem_split", "scored"),
+        )
+        grouped[key].append(row)
+
+    lines = [
+        f"# wbc-ik-bench v1 report `{manifest['run_id']}`",
+        "",
+        "Success is k/n with a 95% Wilson interval. Appendix problems are excluded",
+        "from k/n. One-shot PyRoki and the differential solvers are separate",
+        "leaderboards because their budgets differ: PyRoki gets one solve and no",
+        "per-step velocity check, and differential solvers get the step budget.",
+        "Mean rank is appendix-only. It is not a headline metric.",
+        "",
+    ]
+
+    def emit_board(title: str, libraries: set[str]) -> None:
+        lines.append(f"## {title}")
+        lines.append("")
+        lines.append("| solver | task | success | 95% Wilson |")
+        lines.append("|---|---|---|---|")
+        per_cat: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+        task_rates: dict[str, list[tuple[str, float]]] = defaultdict(list)
+        stats: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+        for (library, task, problem_id, split), items in grouped.items():
+            if split != "scored" or library not in libraries:
+                continue
+            stats[(library, task)][1] += 1
+            if _problem_success(items):
+                stats[(library, task)][0] += 1
+        for (library, task), (k, n) in sorted(stats.items()):
+            lo, hi = _wilson(k, n)
+            lines.append(f"| {library} | {task} | {k}/{n} | [{lo:.3f}, {hi:.3f}] |")
+            task_rates[task].append((library, k / n if n else 0.0))
+            cat = _category_of(task)
+            per_cat[(library, cat)][0] += k
+            per_cat[(library, cat)][1] += n
+        lines.append("")
+        lines.append(f"### {title}: category totals")
+        lines.append("")
+        lines.append("| solver | category | success | 95% Wilson |")
+        lines.append("|---|---|---|---|")
+        for (library, cat), (k, n) in sorted(per_cat.items()):
+            lo, hi = _wilson(k, n)
+            lines.append(f"| {library} | {cat} | {k}/{n} | [{lo:.3f}, {hi:.3f}] |")
+        lines.append("")
+        lines.append(f"### {title}: appendix mean rank")
+        lines.append("")
+        lines.append(
+            "Appendix-only. Mean rank averages per-task success ranks "
+            "and is not used for the headline."
+        )
+        lines.append("")
+        ranks: dict[str, list[float]] = defaultdict(list)
+        for task, entries in task_rates.items():
+            ordered = sorted(entries, key=lambda item: (-item[1], item[0]))
+            for rank, (library, _rate) in enumerate(ordered, start=1):
+                ranks[library].append(float(rank))
+        lines.append("| solver | mean rank |")
+        lines.append("|---|---|")
+        for library, values in sorted(ranks.items()):
+            lines.append(f"| {library} | {float(np.mean(values)):.2f} |")
+        lines.append("")
+
+    emit_board("One-shot leaderboard", {"pyroki"})
+    emit_board(
+        "Differential leaderboard",
+        {"dls", "embodik", "mink", "pink", "placo"},
+    )
+
+    lines.append("## Appendix problems")
+    lines.append("")
+    appendix_stats: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+    for (library, task, problem_id, split), items in grouped.items():
+        if split != "appendix":
+            continue
+        appendix_stats[(library, task)][1] += 1
+        if _problem_success(items):
+            appendix_stats[(library, task)][0] += 1
+    if not appendix_stats:
+        lines.append("No appendix problems were run.")
+    else:
+        lines.append("| solver | task | appendix success |")
+        lines.append("|---|---|---|")
+        for (library, task), (k, n) in sorted(appendix_stats.items()):
+            lines.append(f"| {library} | {task} | {k}/{n} |")
+    lines.append("")
+    if skips:
+        lines.append("## N/A")
+        lines.append("")
+        for skip in skips:
+            lines.append(f"- {skip['solver']} / {skip['task']}: {skip['reason']}")
+        lines.append("")
+    return lines
+
+
 def write_report(results_dir: str | Path, out_path: str | Path | None = None) -> Path:
     results_dir = Path(results_dir)
     manifest = json.loads((results_dir / "manifest.json").read_text())
@@ -59,6 +187,14 @@ def write_report(results_dir: str | Path, out_path: str | Path | None = None) ->
     skips_path = results_dir / "skips.json"
     if skips_path.is_file():
         skips = json.loads(skips_path.read_text())
+
+    suite_name = str(manifest.get("suite") or "")
+    if suite_name.endswith("-v1"):
+        lines = write_v1_report(results_dir, manifest, rows, skips)
+        out = Path(out_path) if out_path else REPORTS_DIR / f"{manifest['run_id']}.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("\n".join(lines) + "\n")
+        return out
 
     # Final step of each problem/repeat is the scored pose.
     # Violations use every step. Joint and velocity success tolerance is 1e-6.

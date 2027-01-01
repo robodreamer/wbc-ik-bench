@@ -1,0 +1,18 @@
+id: morphology-v1
+version: 1
+status: active
+description: Scaled morphology suite. Frozen morphology-v0 tasks and results are unchanged.
+protocol: docs/v1-problem-scaling.md
+tasks:
+- reach/rizon-bimanual-cold-v1
+- reach/rizon-bimanual-warm-v1
+- bimanual/rizon-carry-v1
+- reach/fr3-duo-cold-v1
+- reach/fr3-duo-warm-v1
+- bimanual/fr3-carry-v1
+- reach/yam-cold-v1
+- reach/yam-warm-v1
+- wholebody/rby1m-cold-v1
+- wholebody/rby1m-warm-v1
+- wholebody/rby1a-cold-v1
+- wholebody/rby1a-warm-v1

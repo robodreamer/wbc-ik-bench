@@ -1,0 +1,21 @@
+id: collision/g1-self-v1
+name: collision_g1
+suite: mvp-v1
+robot: g1
+category: qp_wbc
+mode: one_shot
+start: cold
+dt: 0.01
+max_steps: 250
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames:
+- left_hand
+- right_hand
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: true
+  com_support: false
+  collision_margin_m: 0.0
+problem_file: v1_collision_g1.yaml

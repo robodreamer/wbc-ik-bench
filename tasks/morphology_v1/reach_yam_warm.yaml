@@ -1,0 +1,18 @@
+id: reach/yam-warm-v1
+name: reach_yam_warm
+suite: morphology-v1
+robot: yam
+category: qp_wbc
+mode: one_shot
+start: warm
+dt: 0.01
+max_steps: 200
+position_tol_m: 0.001
+orientation_tol_rad: 0.01
+frames:
+- ee
+constraints:
+  joint_limits: true
+  velocity_limits: true
+  collision: false
+problem_file: v1_reach_yam_warm.yaml

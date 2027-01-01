@@ -38,6 +38,8 @@ def task_spec_from_yaml(data: dict[str, Any]) -> TaskSpec:
             problem_path = PROBLEMS_DIR / problem_file
         loaded = yaml.safe_load(problem_path.read_text())
         problems = list(loaded.get("problems") or loaded)
+        if isinstance(loaded, dict) and loaded.get("appendix"):
+            data["appendix_problems"] = list(loaded.get("appendix") or [])
     return TaskSpec(
         name=data["name"],
         robot=data["robot"],
