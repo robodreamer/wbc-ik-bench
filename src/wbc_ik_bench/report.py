@@ -123,6 +123,15 @@ def write_v1_report(
         "requires 1 mm / 0.01 rad at every logged step. Per-step tracking error",
         "is the median and p95 of the worst scored-frame position error.",
         "",
+        "Generator changes relative to r1 are listed in PROTOCOL.md. r2 narrowed",
+        "Panda sampling to +/-0.35 rad around home and used 0.008 m to 0.030 m",
+        "tracking paths. r3 restores full-range Panda sampling, puts limits",
+        "witnesses within 0.25 rad of a joint limit, and seeds tracking sizes",
+        "between 0.1 m and 0.3 m with duration set by the 0.5x velocity limit.",
+        "Carry appendix rejects store their waypoints. Conflict headline metrics",
+        "are continuous top-task and lower-task errors. Pass/fail is secondary.",
+        "Solvers run recommended settings; weights are not tuned per task.",
+        "",
     ]
 
     def emit_board(title: str, libraries: set[str]) -> None:
@@ -207,15 +216,25 @@ def write_v1_report(
                 "Conflict pose success uses the top frames only."
             )
             lines.append("")
-            lines.append("| solver | task | top err median mm | lower err median mm |")
-            lines.append("|---|---|---|---|")
+            lines.append(
+                "| solver | task | top median mm | top p95 mm | "
+                "lower median mm | lower p95 mm | pass/fail |"
+            )
+            lines.append("|---|---|---|---|---|---|---|")
             for (library, task), pairs in sorted(conflict_stats.items()):
                 top_vals = [pair[0] for pair in pairs]
                 lower_vals = [pair[1] for pair in pairs]
+                k, n = stats.get((library, task), [0, 0])
                 lines.append(
                     f"| {library} | {task} | {_percentile(top_vals, 50):.2f} | "
-                    f"{_percentile(lower_vals, 50):.2f} |"
+                    f"{_percentile(top_vals, 95):.2f} | {_percentile(lower_vals, 50):.2f} | "
+                    f"{_percentile(lower_vals, 95):.2f} | {k}/{n} |"
                 )
+            lines.append("")
+            lines.append(
+                "Conflict headline metrics are the continuous top-task and "
+                "lower-task errors. Pass/fail is secondary."
+            )
             lines.append("")
         lines.append(f"### {title}: category totals")
         lines.append("")
@@ -231,6 +250,25 @@ def write_v1_report(
             lines.append(
                 f"| {library} | {cat} | {k}/{n} | [{lo:.3f}, {hi:.3f}] | {balance_txt} |"
             )
+        saturated: dict[str, int] = defaultdict(int)
+        cells: dict[str, int] = defaultdict(int)
+        for (library, task), (k, n) in stats.items():
+            cat = "morphology" if suite_name == "morphology-v1" else _category_of(task)
+            cells[cat] += 1
+            if n > 0 and k == n:
+                saturated[cat] += 1
+        lines.append("")
+        lines.append(f"### {title}: saturated cells")
+        lines.append("")
+        lines.append(
+            "A saturated cell is a solver-task pair with pose success k = n. "
+            "The count is the number of saturated solver-task cells in the category."
+        )
+        lines.append("")
+        lines.append("| category | saturated cells | solver-task cells |")
+        lines.append("|---|---|---|")
+        for cat in sorted(cells):
+            lines.append(f"| {cat} | {saturated[cat]} | {cells[cat]} |")
         lines.append("")
         lines.append(f"### {title}: appendix mean rank")
         lines.append("")

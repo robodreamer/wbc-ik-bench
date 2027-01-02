@@ -52,8 +52,38 @@ These rules apply to `mvp-v1` only. The frozen `mvp` suite is unchanged.
   motion.
 - `wholebody/g1-conflict-v1`: the left-hand target is pulled until both hands
   cannot be met together. The top task is the right hand and both feet. The
-  lower task is the left hand. The row is scored on priority fidelity:
-  top-task error versus lower-task error.
+  lower task is the left hand. The headline metrics are continuous priority
+  fidelity: top-task error and lower-task error, reported as median and p95.
+  Pass/fail on the top task is a secondary column. A pass/fail priority
+  criterion is not the headline, because at the runner's equal weights a
+  weighted solver can miss the top task even when a lower-task weight of
+  0.01 or less would keep it.
+- Fixed configuration: every solver runs its recommended settings. Weights
+  are not tuned per task.
+
+## v1 generator changes relative to r1
+
+Every generator change from the r1 v1 sets is listed here.
+
+- r1 Panda tracking used joint-space interpolation. r2 replaced that with
+  Cartesian paths, but the r2 radii and lengths were only 0.008 m to 0.030 m
+  and every path had 40 steps. r3 seeds circle radius, line length, and
+  figure-8 size between 0.1 m and 0.3 m, keeps the path inside the reachable
+  workspace, and sets the step count from the 0.5x URDF velocity limit.
+  Intermediate witnesses stay stored.
+- r2 narrowed Panda sampling to +/-0.35 rad around home. That change was not
+  disclosed in the r2 report. It cut the Panda cold target-distance median
+  from 803 mm to 219 mm and the limits median from 769 mm to 169 mm, and it
+  moved witnesses from about 0.25 rad to about 1.3 rad from the nearest joint
+  limit. r3 restores the r1 full-range sample, `uniform(limit + 0.08, limit -
+  0.08)`, for reach cold, reach warm, and limits. Limits witnesses again put
+  one joint within 0.25 rad of a limit. No easy tier is added.
+- r2 carry appendix rejects stored no waypoints, so the runner scored them as
+  a static hold. r3 stores the 40 carry waypoints on those appendix rows.
+- r2 witness IK clips a proposed witness to the URDF joint limits. Solver
+  output is still scored raw.
+- Whole-body, hold, and conflict generation changed in r2 and stays as
+  documented in the v1 whole-body semantics above.
 
 ## Tasks in `mvp`
 

@@ -6,7 +6,7 @@ category: qp_wbc
 mode: tracking
 start: warm
 dt: 0.01
-max_steps: 40
+max_steps: 779
 position_tol_m: 0.001
 orientation_tol_rad: 0.01
 frames:

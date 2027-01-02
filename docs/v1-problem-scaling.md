@@ -16,7 +16,9 @@ Scored counts:
 
 Each scored problem stores `witness_q`. Tracking, carry, hold, conflict, and whole-body problems also store `witness_trajectory` for every waypoint. The generator accepts a trajectory only when the independent judge scores every witness inside 1 mm / 0.01 rad, inside the URDF joint limits, and, where the task scores them, inside the collision and center-of-mass checks. Consecutive witnesses must also stay within 0.5x of the URDF velocity limits.
 
-Reach targets are forward kinematics of the witness. Panda tracking waypoints are seeded Cartesian circles, lines, and figure-8s that start at the start-pose hand position. Carry waypoints translate both hand targets along world x, and every intermediate carry witness is stored. Whole-body hands follow a Cartesian interpolation from the start pose while the feet stay planted. Hold keeps the hand and foot targets fixed and moves the pelvis target. Conflict pulls the left-hand target until both hands cannot be met together.
+Reach targets are forward kinematics of the witness. Panda reach and limits use the r1 full-range sample. Limits witnesses put one joint within 0.25 rad of a limit. Panda tracking waypoints are seeded Cartesian circles, lines, and figure-8s with radius or length between 0.1 m and 0.3 m. The step count is set by the 0.5x URDF velocity limit. Carry waypoints translate both hand targets along world x, and every intermediate carry witness is stored. Carry appendix rejects keep those waypoints. Whole-body hands follow a Cartesian interpolation from the start pose while the feet stay planted. Hold keeps the hand and foot targets fixed and moves the pelvis target. Conflict pulls the left-hand target until both hands cannot be met together. Conflict headline metrics are continuous top-task and lower-task errors. Pass/fail is secondary. Solvers run recommended settings; weights are not tuned per task.
+
+The r2 generator narrowed Panda sampling to +/-0.35 rad around home and used 0.008 m to 0.030 m tracking paths. Those changes are disclosed in `PROTOCOL.md`. r3 restores the r1 sampling and the realistic tracking sizes.
 
 ## Seeds
 

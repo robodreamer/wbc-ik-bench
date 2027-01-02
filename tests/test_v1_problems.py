@@ -103,13 +103,22 @@ def test_panda_tracking_paths_are_cartesian() -> None:
     line = get_task("tracking/panda-line-v1").problems[0]
     figure8 = get_task("tracking/panda-figure8-v1").problems[0]
     circle_pos = np.array(
-        [np.asarray(mat, dtype=float).reshape(4, 4)[:3, 3] for mat in circle["waypoints"]["ee"]]
+        [
+            np.asarray(mat, dtype=float).reshape(4, 4)[:3, 3]
+            for mat in circle["waypoints"]["ee"][: int(circle["path_steps"])]
+        ]
     )
     line_pos = np.array(
-        [np.asarray(mat, dtype=float).reshape(4, 4)[:3, 3] for mat in line["waypoints"]["ee"]]
+        [
+            np.asarray(mat, dtype=float).reshape(4, 4)[:3, 3]
+            for mat in line["waypoints"]["ee"][: int(line["path_steps"])]
+        ]
     )
     fig_pos = np.array(
-        [np.asarray(mat, dtype=float).reshape(4, 4)[:3, 3] for mat in figure8["waypoints"]["ee"]]
+        [
+            np.asarray(mat, dtype=float).reshape(4, 4)[:3, 3]
+            for mat in figure8["waypoints"]["ee"][: int(figure8["path_steps"])]
+        ]
     )
     chords = np.linalg.norm(np.diff(circle_pos, axis=0), axis=1)
     assert float(chords.std()) < 1e-9
@@ -119,6 +128,37 @@ def test_panda_tracking_paths_are_cartesian() -> None:
         assert float(np.linalg.norm(point - (line_pos[0] + t * direction))) < 1e-9
     span = fig_pos[:, :2].max(axis=0) - fig_pos[:, :2].min(axis=0)
     assert span[0] > span[1] > 0.0
+    for task_id in (
+        "tracking/panda-circle-v1",
+        "tracking/panda-line-v1",
+        "tracking/panda-figure8-v1",
+    ):
+        for problem in get_task(task_id).problems:
+            scale = float(problem["path_scale_m"])
+            assert 0.10 <= scale <= 0.30
+            assert len(problem["witness_trajectory"]) == len(problem["waypoints"]["ee"])
+
+
+def test_limits_witnesses_sit_near_a_joint_limit() -> None:
+    task = get_task("limits/panda-v1")
+    judge = Judge("panda")
+    lo = np.asarray(judge.model.lowerPositionLimit, dtype=float)
+    hi = np.asarray(judge.model.upperPositionLimit, dtype=float)
+    for problem in task.problems:
+        witness = np.asarray(problem["witness_q"], dtype=float)
+        gap = min(
+            min(float(witness[i] - lo[i]), float(hi[i] - witness[i])) for i in range(7)
+        )
+        assert gap <= 0.25 + 1e-9, problem["problem_id"]
+
+
+def test_carry_appendix_keeps_waypoints() -> None:
+    for task_id in ("bimanual/fr3-carry-v1", "bimanual/rizon-carry-v1"):
+        appendix = get_task(task_id).extra.get("appendix_problems") or []
+        assert appendix
+        for problem in appendix:
+            assert problem.get("waypoints"), problem["problem_id"]
+            assert len(next(iter(problem["waypoints"].values()))) == 40
 
 
 def test_hold_moves_pelvis_and_keeps_hands() -> None:

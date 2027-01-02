@@ -101,16 +101,34 @@ def _lock_panda_fingers(q: np.ndarray) -> np.ndarray:
 
 
 def _sample_panda(judge: Judge, rng: np.random.Generator, home: np.ndarray) -> np.ndarray:
+    """Full-range Panda sample used by the r1 reach and limits tasks."""
     q = home.copy()
     lo, hi = _limits(judge)
     for index in range(7):
-        span = 0.35
-        low = max(lo[index] + 0.12, home[index] - span)
-        high = min(hi[index] - 0.12, home[index] + span)
-        if high <= low:
-            low = lo[index] + 0.08
-            high = hi[index] - 0.08
-        q[index] = float(rng.uniform(low, high))
+        q[index] = float(rng.uniform(lo[index] + 0.08, hi[index] - 0.08))
+    return _lock_panda_fingers(q)
+
+
+def _limit_gap(judge: Judge, q: np.ndarray) -> float:
+    lo, hi = _limits(judge)
+    gap = np.inf
+    for index in range(7):
+        gap = min(gap, float(q[index] - lo[index]), float(hi[index] - q[index]))
+    return float(gap)
+
+
+def _sample_panda_near_limit(
+    judge: Judge, rng: np.random.Generator, home: np.ndarray
+) -> np.ndarray:
+    """Full-range sample with one witness joint within 0.25 rad of a limit."""
+    q = _sample_panda(judge, rng, home)
+    lo, hi = _limits(judge)
+    index = int(rng.integers(0, 7))
+    gap = float(rng.uniform(0.02, 0.25))
+    if rng.random() < 0.5:
+        q[index] = float(lo[index] + gap)
+    else:
+        q[index] = float(hi[index] - gap)
     return _lock_panda_fingers(q)
 
 
@@ -222,7 +240,9 @@ def _problem(
     return row
 
 
-def generate_reach(task: dict, seed: int, count: int, warm: bool) -> tuple[list, list]:
+def generate_reach(
+    task: dict, seed: int, count: int, warm: bool, near_limit: bool = False
+) -> tuple[list, list]:
     judge = Judge(task["robot"])
     home = home_configuration_pin(judge.spec)
     rng = np.random.default_rng(seed)
@@ -230,9 +250,11 @@ def generate_reach(task: dict, seed: int, count: int, warm: bool) -> tuple[list,
     scored: list = []
     appendix: list = []
     attempts = 0
-    while len(scored) < count and attempts < count * 20:
+    while len(scored) < count and attempts < count * 40:
         attempts += 1
-        if task["robot"] == "panda":
+        if task["robot"] == "panda" and near_limit:
+            witness = _sample_panda_near_limit(judge, rng, home)
+        elif task["robot"] == "panda":
             witness = _sample_panda(judge, rng, home)
         elif task["robot"] == "g1" and frames == ["left_hand"]:
             witness = _sample_g1_left(judge, rng, home)
@@ -248,7 +270,8 @@ def generate_reach(task: dict, seed: int, count: int, warm: bool) -> tuple[list,
             witness,
             targets,
         )
-        if _judge_ok(judge, task, witness, targets):
+        near_ok = (not near_limit) or _limit_gap(judge, witness) <= 0.25 + 1e-12
+        if _judge_ok(judge, task, witness, targets) and near_ok:
             scored.append(problem)
         elif len(appendix) < 3:
             problem["problem_id"] = f"{task['name']}_reject_{len(appendix):03d}"
@@ -309,7 +332,8 @@ def _track_witnesses(
     first_targets = {key: _pose_list(waypoints[key][0]) for key in frames}
     if not _judge_ok(judge, task, q0, first_targets):
         return None, "start witness misses the judge tolerance"
-    for step in range(1, TRACK_STEPS):
+    n_steps = len(waypoints[frames[0]])
+    for step in range(1, n_steps):
         targets = {key: _pose_list(waypoints[key][step]) for key in frames}
         witness = _solve_witness(judge, witnesses[-1], targets, frames)
         if not _judge_ok(judge, task, witness, targets):
@@ -333,7 +357,7 @@ def generate_cartesian_tracking(task: dict, seed: int, count: int) -> tuple[list
     scored: list = []
     appendix: list = []
     attempts = 0
-    while len(scored) < count and attempts < count * 40:
+    while len(scored) < count and attempts < count * 80:
         attempts += 1
         q0 = home.copy() if attempts == 1 else _sample_panda(judge, rng, home)
         pose = judge.fk(q0)["ee"]
@@ -343,25 +367,29 @@ def generate_cartesian_tracking(task: dict, seed: int, count: int) -> tuple[list
         )
         if float(np.linalg.norm(direction)) < 1e-6:
             direction = np.array([1.0, 0.0, 0.0])
-        if kind == "circle":
-            scale = float(rng.uniform(0.008, 0.014))
-        elif kind == "line":
-            scale = float(rng.uniform(0.020, 0.030))
-        else:
-            scale = float(rng.uniform(0.008, 0.012))
+        scale = float(rng.uniform(0.10, 0.30))
         witnesses, reason = None, None
+        n_steps = max(TRACK_STEPS, int(np.ceil(scale / 0.0006)))
         waypoints = {"ee": [pose]}
-        for shrink in (1.0, 0.7, 0.5):
+        for _grow in range(8):
+            if n_steps > 800:
+                reason = "path duration exceeded the 800-step cap"
+                witnesses = None
+                break
             if kind == "circle":
-                path = _circle_waypoints(pose, scale * shrink, phase, TRACK_STEPS)
+                path = _circle_waypoints(pose, scale, phase, n_steps)
             elif kind == "line":
-                path = _line_waypoints(pose, scale * shrink, direction, TRACK_STEPS)
+                path = _line_waypoints(pose, scale, direction, n_steps)
             else:
-                path = _figure8_waypoints(pose, scale * shrink, TRACK_STEPS)
+                path = _figure8_waypoints(pose, scale, n_steps)
             waypoints = {"ee": path}
             witnesses, reason = _track_witnesses(judge, task, q0, frames, waypoints)
             if witnesses is not None:
                 break
+            if reason and "velocity" in reason:
+                n_steps = int(np.ceil(n_steps * 1.25))
+                continue
+            break
         stored = {key: [_pose_list(mat) for mat in waypoints[key]] for key in frames}
         final_targets = {key: stored[key][-1] for key in frames}
         problem = _problem(
@@ -371,7 +399,12 @@ def generate_cartesian_tracking(task: dict, seed: int, count: int) -> tuple[list
             final_targets,
             waypoints=stored,
             witness_trajectory=witnesses,
-            extra={"path_kind": kind, "path_scale_m": scale},
+            extra={
+                "path_kind": kind,
+                "path_scale_m": scale,
+                "path_steps": len(stored[frames[0]]),
+                "path_duration_s": (len(stored[frames[0]]) - 1) * DT,
+            },
         )
         if witnesses is not None:
             scored.append(problem)
@@ -382,7 +415,23 @@ def generate_cartesian_tracking(task: dict, seed: int, count: int) -> tuple[list
             appendix.append(problem)
     if len(scored) < count:
         raise RuntimeError(f"{task['id']} generated only {len(scored)} feasible trajectories")
+    max_steps = max(len(problem["waypoints"][frames[0]]) for problem in scored)
+    for problem in scored:
+        _pad_tracking_problem(problem, frames, max_steps)
     return scored, appendix
+
+
+def _pad_tracking_problem(problem: dict, frames: list[str], max_steps: int) -> None:
+    """Hold the final waypoint so every trajectory in the task has one length."""
+    for key in frames:
+        waypoints = problem["waypoints"][key]
+        while len(waypoints) < max_steps:
+            waypoints.append(list(waypoints[-1]))
+    trajectory = problem.get("witness_trajectory") or []
+    while len(trajectory) < max_steps:
+        trajectory.append(list(trajectory[-1]))
+    problem["witness_trajectory"] = trajectory
+    problem["targets"] = {key: problem["waypoints"][key][-1] for key in frames}
 
 
 def _interp_pose(start: np.ndarray, goal: np.ndarray, alpha: float) -> np.ndarray:
@@ -629,6 +678,7 @@ def generate_carry(task: dict, seed: int, count: int) -> tuple[list, list]:
         travel = 0.08
         witnesses = None
         stored = None
+        last_waypoints = None
         reason = "carry witness misses the judge tolerance"
         for scale in (1.0, 0.6, 0.4):
             waypoints = {key: [] for key in frames}
@@ -654,10 +704,22 @@ def generate_carry(task: dict, seed: int, count: int) -> tuple[list, list]:
                     reason = "carry witness exceeds 0.5x the URDF velocity limits"
                     break
                 path.append(witness)
+            last_waypoints = waypoints
             if path_ok:
                 witnesses = path
                 stored = waypoints
                 break
+        if stored is None:
+            # Keep the full Cartesian carry path even when the witness IK fails
+            # partway. A missing waypoint list would score the reject as a hold.
+            stored = {key: [] for key in frames}
+            for step in range(TRACK_STEPS):
+                delta = travel * step / (TRACK_STEPS - 1)
+                for key in frames:
+                    mat = np.asarray(start_targets[key], dtype=float).reshape(4, 4).copy()
+                    mat[0, 3] += delta
+                    stored[key].append(_pose_list(mat))
+            del last_waypoints
         final_targets = (
             {key: stored[key][-1] for key in frames} if stored is not None else start_targets
         )
@@ -685,7 +747,7 @@ def generate_limits(task: dict, seed: int, count: int) -> tuple[list, list]:
     judge = Judge("panda")
     home = home_configuration_pin(judge.spec)
     rng = np.random.default_rng(seed)
-    scored, appendix = generate_reach(task, seed, count, warm=False)
+    scored, appendix = generate_reach(task, seed, count, warm=False, near_limit=True)
     for index in range(3):
         target = judge.fk(home)["ee"].copy()
         target[2, 3] += 1.5 + 0.1 * index
@@ -768,6 +830,13 @@ def main() -> None:
         payload = generate_task(path, seed, args.count, args.track_count)
         out = PROBLEMS_DIR / f"v1_{path.stem}.yaml"
         out.write_text(yaml.safe_dump(payload, sort_keys=False))
+        if payload["task"].startswith("tracking/panda-"):
+            task = load_task_yaml(path)
+            lengths = [
+                len(problem["waypoints"]["ee"]) for problem in payload["problems"]
+            ]
+            task["max_steps"] = int(max(lengths))
+            path.write_text(yaml.safe_dump(task, sort_keys=False))
         print(
             f"{payload['task']}: scored {len(payload['problems'])} "
             f"appendix {len(payload['appendix'])} -> {out.name}",
