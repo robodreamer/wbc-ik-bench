@@ -152,6 +152,8 @@ ROW_SCHEMA: dict[str, Any] = {
         "com_margin": {"type": ["number", "null"]},
         "solver_status": {"type": "string"},
         "success": {"type": "boolean"},
+        "pose_success": {"type": "boolean"},
+        "balance_success": {"type": ["boolean", "null"]},
         "qp_solver": {"type": "string"},
         "category": {"enum": list(RANKING_CATEGORIES)},
         "settings_column": {"enum": ["recommended", "tuned", "autotuned", "common_backend"]},

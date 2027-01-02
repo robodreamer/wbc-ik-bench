@@ -14,9 +14,13 @@ frames:
 - right_hand
 - left_foot
 - right_foot
+- pelvis
 constraints:
   joint_limits: true
   velocity_limits: true
   collision: false
   com_support: true
 problem_file: v1_wholebody_g1_hold.yaml
+notes: >
+  Hands and feet stay at the start pose while the pelvis target moves.
+  Spare leg and waist joints must absorb the pelvis motion.

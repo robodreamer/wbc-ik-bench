@@ -21,7 +21,7 @@ try:
 except ImportError:
     pass
 from wbc_ik_bench.hardware import collect_hardware, thread_settings
-from wbc_ik_bench.judge import Judge
+from wbc_ik_bench.judge import LIMIT_TOLERANCE, Judge
 from wbc_ik_bench.paths import RESULTS_DIR, ROOT
 from wbc_ik_bench.plugins import load_solver
 from wbc_ik_bench.registry import get_suite, get_task, solver_supports
@@ -81,6 +81,7 @@ def run_benchmark(
         try:
             adapter = load_solver(solver_name)
             caps = adapter.capabilities()
+            com_supported = bool(caps.get("com_support", False))
             library_manifest[solver_name] = {
                 "version": adapter.version,
                 "commit": None,
@@ -161,6 +162,11 @@ def run_benchmark(
                     if single_shot:
                         # A one-shot jump is not a per-step velocity command.
                         score_constraints["velocity_limits"] = False
+                    com_required = bool(task.constraints.get("com_support", False))
+                    if com_required and not com_supported:
+                        # Pose is still scored. Balance is N/A when the solver
+                        # cannot express the CoM-in-support constraint.
+                        score_constraints["com_support"] = False
                     for step in range(n_steps):
                         targets = _targets_from_problem(problem, step, task.mode)
                         t0 = time.perf_counter()
@@ -182,6 +188,31 @@ def run_benchmark(
                             dt=task.dt,
                             check_collision=bool(task.constraints.get("collision", False)),
                         )
+                        pose_success = bool(scored.details.get("pose_ok", scored.success))
+                        top_frames = list((task.extra.get("priority") or {}).get("top") or [])
+                        if top_frames:
+                            pose_success = True
+                            for key in top_frames:
+                                pos = float(scored.pos_err_m.get(key, float("inf")))
+                                ori = float(scored.ori_err_rad.get(key, float("inf")))
+                                if pos > task.position_tol_m or ori > task.orientation_tol_rad:
+                                    pose_success = False
+                            if scored.joint_limit_violation > LIMIT_TOLERANCE:
+                                pose_success = False
+                            vel = 0.0 if single_shot else scored.velocity_limit_violation
+                            if (
+                                score_constraints.get("velocity_limits")
+                                and vel > LIMIT_TOLERANCE
+                            ):
+                                pose_success = False
+                        balance_success = (
+                            None
+                            if not com_required or not com_supported
+                            else bool(scored.details.get("balance_ok"))
+                        )
+                        success = pose_success if top_frames else bool(scored.success)
+                        if top_frames and balance_success is False:
+                            success = False
                         row = {
                             "library": solver_name,
                             "robot": task.robot,
@@ -201,7 +232,9 @@ def run_benchmark(
                             "min_collision_distance": scored.min_collision_distance,
                             "com_margin": scored.com_margin,
                             "solver_status": result.solver_status,
-                            "success": bool(scored.success),
+                            "success": bool(success),
+                            "pose_success": bool(pose_success),
+                            "balance_success": balance_success,
                             "qp_solver": adapter.qp_solver,
                             "category": LIBRARY_CATEGORIES.get(solver_name, task.category),
                             "settings_column": settings,

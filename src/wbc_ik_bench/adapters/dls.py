@@ -10,6 +10,7 @@ from wbc_ik_bench.adapters.common import (
     as_pose_targets,
     load_pin_model,
 )
+from wbc_ik_bench.support import com_outside_error, support_box
 
 
 class DlsAdapter(CpuAdapterBase):
@@ -56,6 +57,19 @@ class DlsAdapter(CpuAdapterBase):
             err, jac = self._frame_error(frame, pose)
             errors.append(err)
             jacobians.append(jac)
+        if (
+            self.task is not None
+            and self.task.constraints.get("com_support")
+            and self.robot is not None
+            and self.robot.name == "g1"
+        ):
+            lo, hi, _polygon = support_box(self.pin, self.model, self.data, q)
+            com = np.asarray(self.pin.centerOfMass(self.model, self.data, q), dtype=float)
+            com_err = com_outside_error(com, lo, hi)
+            if float(np.linalg.norm(com_err)) > 0.0:
+                com_jac = np.asarray(self.pin.jacobianCenterOfMass(self.model, self.data, q))
+                errors.append(com_err)
+                jacobians.append(com_jac[:2, :])
         if not errors:
             return StepResult(q_next=q.copy(), solver_status="no_targets")
 
@@ -92,5 +106,7 @@ class DlsAdapter(CpuAdapterBase):
 
     def capabilities(self) -> dict:
         caps = super().capabilities()
-        caps.update({"priorities": False, "collision": False, "limits": True})
+        caps.update(
+            {"priorities": False, "collision": False, "limits": True, "com_support": True}
+        )
         return caps

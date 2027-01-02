@@ -91,6 +91,27 @@ class CpuAdapterBase:
             "priorities": False,
             "collision": False,
             "limits": True,
+            "com_support": False,
             "batch": False,
             "qp_solver": self.qp_solver,
         }
+
+
+def frame_weight(task: TaskSpec, key: str, top_weight: float, lower_weight: float) -> float:
+    """Return the pose weight for one scored frame.
+
+    Conflict tasks name a top set and a lower set. Other tasks keep the
+    existing foot-versus-hand split used by the Pareto sweep.
+    """
+
+    priority = (task.extra or {}).get("priority") or {}
+    top = set(priority.get("top") or [])
+    lower = set(priority.get("lower") or [])
+    if top or lower:
+        if key in lower:
+            return float(lower_weight)
+        if key in top:
+            return float(top_weight)
+    if "foot" in key:
+        return float(lower_weight)
+    return float(top_weight)

@@ -45,12 +45,14 @@ class EmbodiKAdapter(CpuAdapterBase):
         position_gain = float(tune.get("position_gain", default_gain))
         orientation_gain = float(tune.get("orientation_gain", default_gain))
         ik = self.embodik.IK(self.model, dt=dt)
+        priority = (task.extra or {}).get("priority") or {}
+        lower_frames = set(priority.get("lower") or [])
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
             ik.frame(
                 key,
                 frame,
-                priority=0,
+                priority=1 if key in lower_frames else 0,
                 weight=1.0,
                 position_gain=position_gain,
                 orientation_gain=orientation_gain,
@@ -71,6 +73,22 @@ class EmbodiKAdapter(CpuAdapterBase):
             solver.enable_position_limits(True)
         if hasattr(solver, "enable_velocity_limits"):
             solver.enable_velocity_limits(True)
+        self._com_enabled = False
+        self._pin = None
+        self._pin_model = None
+        self._pin_data = None
+        if task.constraints.get("com_support") and robot.name == "g1":
+            from wbc_ik_bench.adapters.common import load_pin_model
+            from wbc_ik_bench.support import support_box
+
+            self._pin, self._pin_model, self._pin_data = load_pin_model(robot)
+            _lo, _hi, polygon = support_box(
+                self._pin, self._pin_model, self._pin_data, np.asarray(robot.home_q, dtype=float)
+            )
+            solver.configure_com_constraint(
+                np.asfortranarray(polygon, dtype=np.float64), 0.0
+            )
+            self._com_enabled = True
         self.ik = ik
         self.resolved = {
             "position_gain": position_gain,
@@ -85,6 +103,15 @@ class EmbodiKAdapter(CpuAdapterBase):
 
     def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult:
         poses = as_pose_targets(targets)
+        if self._com_enabled and self._pin is not None:
+            from wbc_ik_bench.support import support_box
+
+            _lo, _hi, polygon = support_box(
+                self._pin, self._pin_model, self._pin_data, np.asarray(q, dtype=float)
+            )
+            self.ik.solver.configure_com_constraint(
+                np.asfortranarray(polygon, dtype=np.float64), 0.0
+            )
         t0 = time.perf_counter()
         result = self.ik.step(np.asarray(q, dtype=float), poses)
         bare = time.perf_counter() - t0
@@ -100,6 +127,7 @@ class EmbodiKAdapter(CpuAdapterBase):
             "priorities": True,
             "collision": True,
             "limits": True,
+            "com_support": True,
             "batch": False,
             "qp_solver": self.qp_solver,
         }

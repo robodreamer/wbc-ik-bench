@@ -5,8 +5,14 @@ from __future__ import annotations
 import numpy as np
 
 from wbc_ik_bench.adapters.base import AdapterNotAvailable, RobotSpec, StepResult, TaskSpec
-from wbc_ik_bench.adapters.common import CpuAdapterBase, as_pose_targets, load_pin_model
+from wbc_ik_bench.adapters.common import (
+    CpuAdapterBase,
+    as_pose_targets,
+    frame_weight,
+    load_pin_model,
+)
 from wbc_ik_bench.robot import mjcf_q_to_pin, pin_q_to_mjcf
+from wbc_ik_bench.support import project_com_target, support_box
 
 # Panda MJCF joint names differ from the URDF names that carry velocity limits.
 _PANDA_MJCF_TO_PIN = {
@@ -126,7 +132,7 @@ class MinkAdapter(CpuAdapterBase):
         mj_frames = robot.extra.get("mjcf_ee_frames") or robot.ee_frames
         for key in task.frames:
             body = mj_frames.get(key, robot.ee_frames.get(key, key))
-            weight = lower_weight if "foot" in key else top_weight
+            weight = frame_weight(task, key, top_weight, lower_weight)
             self.frame_tasks[key] = self.mink.FrameTask(
                 body, "body", position_cost=weight, orientation_cost=weight
             )
@@ -135,6 +141,13 @@ class MinkAdapter(CpuAdapterBase):
             self.mink.ConfigurationLimit(self.model),
             self.mink.VelocityLimit(self.model, _urdf_velocity_limits(robot, self.model)),
         ]
+        self.com_task = None
+        self._pin = None
+        self._pin_model = None
+        self._pin_data = None
+        if task.constraints.get("com_support") and robot.name == "g1":
+            self.com_task = self.mink.ComTask(cost=np.array([1.0, 1.0, 0.0]))
+            self._pin, self._pin_model, self._pin_data = load_pin_model(robot)
 
     def reset(self, q0: np.ndarray) -> None:
         super().reset(q0)
@@ -155,6 +168,14 @@ class MinkAdapter(CpuAdapterBase):
                 continue
             task.set_target(self.mink.SE3.from_matrix(pose))
             tasks.append(task)
+        if self.com_task is not None and self._pin is not None:
+            q_pin = np.asarray(q, dtype=float).reshape(-1)
+            lo, hi, _polygon = support_box(self._pin, self._pin_model, self._pin_data, q_pin)
+            com = np.asarray(
+                self._pin.centerOfMass(self._pin_model, self._pin_data, q_pin), dtype=float
+            )
+            self.com_task.set_target(project_com_target(com, lo, hi))
+            tasks.append(self.com_task)
         import time
 
         try:
@@ -178,6 +199,7 @@ class MinkAdapter(CpuAdapterBase):
             "priorities": False,
             "collision": False,
             "limits": True,
+            "com_support": True,
             "batch": False,
             "qp_solver": self.qp_solver,
         }

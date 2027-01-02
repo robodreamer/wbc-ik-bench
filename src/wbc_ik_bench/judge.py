@@ -248,19 +248,21 @@ class Judge:
         limits_required = bool(constraints.get("joint_limits", True))
         vel_required = bool(constraints.get("velocity_limits", False))
 
-        success = frames_ok
+        pose_ok = frames_ok
         if limits_required and joint_viol > LIMIT_TOLERANCE:
-            success = False
+            pose_ok = False
         if vel_required and vel_viol > LIMIT_TOLERANCE:
-            success = False
+            pose_ok = False
         # Collision keeps the 1e-9 m distance tolerance.
         if (
             collision_required
             and min_coll is not None
             and (collision_margin - min_coll) > 1e-9
         ):
-            success = False
-        if com_required and (com_margin is None or com_margin < 0.0):
+            pose_ok = False
+        balance_ok = com_margin is not None and com_margin >= 0.0
+        success = pose_ok
+        if com_required and not balance_ok:
             success = False
 
         return JudgeResult(
@@ -271,5 +273,9 @@ class Judge:
             min_collision_distance=min_coll,
             com_margin=com_margin,
             success=success,
-            details={"frames_ok": frames_ok},
+            details={
+                "frames_ok": frames_ok,
+                "pose_ok": pose_ok,
+                "balance_ok": balance_ok,
+            },
         )

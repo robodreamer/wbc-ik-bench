@@ -5,7 +5,8 @@ from __future__ import annotations
 import numpy as np
 
 from wbc_ik_bench.adapters.base import AdapterNotAvailable, RobotSpec, StepResult, TaskSpec
-from wbc_ik_bench.adapters.common import CpuAdapterBase, as_pose_targets
+from wbc_ik_bench.adapters.common import CpuAdapterBase, as_pose_targets, load_pin_model
+from wbc_ik_bench.support import support_box
 
 
 class PlacoAdapter(CpuAdapterBase):
@@ -62,23 +63,35 @@ class PlacoAdapter(CpuAdapterBase):
         }
         self.config["resolved"] = self.resolved
         hard_feet = config.get("placo_split", "hard_feet") == "hard_feet"
+        priority = (task.extra or {}).get("priority") or {}
+        top_frames = set(priority.get("top") or [])
         self.frame_tasks = {}
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
             handle = self.solver.add_frame_task(frame, np.eye(4))
-            kind = "hard" if hard_feet and "foot" in key else "soft"
+            if top_frames:
+                kind = "hard" if key in top_frames else "soft"
+            else:
+                kind = "hard" if hard_feet and "foot" in key else "soft"
             handle.configure(key, kind, frame_weight)
             self.frame_tasks[key] = handle
         self.posture = self.solver.add_joints_task()
         self.posture.configure("posture", "soft", posture_weight)
         if task.constraints.get("collision"):
             self.solver.add_avoid_self_collisions_constraint()
-        if task.constraints.get("com_support") and robot.floating_base:
-            # Soft CoM task toward the current support center is set on reset.
-            self.com_task = self.solver.add_com_task(np.zeros(3))
-            self.com_task.configure("com", "soft", 1.0)
-        else:
-            self.com_task = None
+        self.com_constraint = None
+        self._pin = None
+        self._pin_model = None
+        self._pin_data = None
+        if task.constraints.get("com_support") and robot.name == "g1":
+            # Same axis-aligned support box the judge uses, expanded by 6 cm.
+            self._pin, self._pin_model, self._pin_data = load_pin_model(robot)
+            home = np.asarray(robot.home_q, dtype=float)
+            _lo, _hi, polygon = support_box(self._pin, self._pin_model, self._pin_data, home)
+            self.com_constraint = self.solver.add_com_polygon_constraint(
+                [row for row in polygon], 0.0
+            )
+        self.com_task = None
 
     def _apply_q(self, q: np.ndarray) -> None:
         q = np.asarray(q, dtype=float).reshape(-1)
@@ -115,8 +128,7 @@ class PlacoAdapter(CpuAdapterBase):
         for name in names:
             joints[name] = float(self.wrapper.get_joint(name))
         self.posture.set_joints(joints)
-        if self.com_task is not None:
-            self.com_task.target_world = np.asarray(self.wrapper.com_world(), dtype=float)
+        self._update_com_polygon(self.q)
 
     def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult:
         import time
@@ -129,6 +141,7 @@ class PlacoAdapter(CpuAdapterBase):
             if handle is None:
                 continue
             handle.T_world_frame = pose
+        self._update_com_polygon(np.asarray(q, dtype=float))
         try:
             t0 = time.perf_counter()
             self.solver.solve(True)
@@ -146,6 +159,13 @@ class PlacoAdapter(CpuAdapterBase):
             "priorities": True,
             "collision": True,
             "limits": True,
+            "com_support": True,
             "batch": False,
             "qp_solver": self.qp_solver,
         }
+
+    def _update_com_polygon(self, q: np.ndarray) -> None:
+        if self.com_constraint is None or self._pin is None:
+            return
+        _lo, _hi, polygon = support_box(self._pin, self._pin_model, self._pin_data, q)
+        self.com_constraint.polygon = [row for row in polygon]

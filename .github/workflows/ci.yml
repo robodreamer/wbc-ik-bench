@@ -50,4 +50,5 @@ jobs:
           if [ -f tests/test_pyroki_reuse.py ]; then pytest tests/test_pyroki_reuse.py -s; fi
           if [ -f tests/test_runner_smoke.py ]; then pytest tests/test_runner_smoke.py; fi
           if [ -f tests/test_template_adapter.py ]; then pytest tests/test_template_adapter.py; fi
+          if [ -f tests/test_v1_problems.py ]; then pytest tests/test_v1_problems.py; fi
           wbcbench list tasks

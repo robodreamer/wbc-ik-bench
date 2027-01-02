@@ -14,9 +14,19 @@ frames:
 - right_hand
 - left_foot
 - right_foot
+priority:
+  top:
+  - right_hand
+  - left_foot
+  - right_foot
+  lower:
+  - left_hand
 constraints:
   joint_limits: true
   velocity_limits: true
   collision: false
   com_support: true
 problem_file: v1_wholebody_g1_conflict.yaml
+notes: >
+  The left-hand target is pulled until both hands cannot be met together.
+  Score priority fidelity: top-task error versus lower-task error.

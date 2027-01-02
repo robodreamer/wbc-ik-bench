@@ -56,13 +56,34 @@ def _wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (low, high)
 
 
-def _problem_success(items: list[dict]) -> bool:
+def _problem_success(items: list[dict], field: str = "success") -> bool:
     if not items:
         return False
     if items[0].get("mode") == "tracking":
-        return all(bool(item["success"]) for item in items)
+        values = [item.get(field, item.get("success")) for item in items]
+        if any(value is None for value in values):
+            return False
+        return all(bool(value) for value in values)
     final = max(items, key=lambda item: int(item["step"]))
-    return bool(final["success"])
+    value = final.get(field, final.get("success"))
+    return bool(value)
+
+
+def _step_errors_mm(items: list[dict]) -> list[float]:
+    errors = []
+    for item in items:
+        pos = item.get("pos_err_m") or {}
+        if pos:
+            errors.append(max(float(v) for v in pos.values()) * 1000.0)
+    return errors
+
+
+def _priority_errors_mm(items: list[dict], top: list[str], lower: list[str]) -> tuple[float, float]:
+    final = max(items, key=lambda item: int(item["step"]))
+    pos = final.get("pos_err_m") or {}
+    top_err = max((float(pos[key]) for key in top if key in pos), default=float("nan"))
+    lower_err = max((float(pos[key]) for key in lower if key in pos), default=float("nan"))
+    return top_err * 1000.0, lower_err * 1000.0
 
 
 def _category_of(task_id: str) -> str:
@@ -93,37 +114,123 @@ def write_v1_report(
         "per-step velocity check, and differential solvers get the step budget.",
         "Mean rank is appendix-only. It is not a headline metric.",
         "",
+        "PyRoki rows in this report are machine-sensitive measurements from this",
+        "VM. They are not the P16 reference rows.",
+        "",
+        "Whole-body pose success and balance success are separate columns.",
+        "A solver that cannot express the CoM-in-support constraint is N/A for",
+        "balance. Whole-body pose success uses the final step. Strict pass still",
+        "requires 1 mm / 0.01 rad at every logged step. Per-step tracking error",
+        "is the median and p95 of the worst scored-frame position error.",
+        "",
     ]
 
     def emit_board(title: str, libraries: set[str]) -> None:
         lines.append(f"## {title}")
         lines.append("")
-        lines.append("| solver | task | success | 95% Wilson |")
-        lines.append("|---|---|---|---|")
+        lines.append(
+            "| solver | task | pose | pose 95% Wilson | balance | "
+            "strict pass | step err median mm | step err p95 mm |"
+        )
+        lines.append("|---|---|---|---|---|---|---|---|")
         per_cat: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+        per_cat_balance: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
         task_rates: dict[str, list[tuple[str, float]]] = defaultdict(list)
         stats: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+        balance_stats: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+        strict_stats: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
+        step_stats: dict[tuple, list[float]] = defaultdict(list)
+        conflict_stats: dict[tuple, list[tuple[float, float]]] = defaultdict(list)
         for (library, task, problem_id, split), items in grouped.items():
             if split != "scored" or library not in libraries:
                 continue
             stats[(library, task)][1] += 1
-            if _problem_success(items):
+            if task.startswith("wholebody/g1-"):
+                # Static whole-body pose is scored on the final step. Strict
+                # pass still requires every logged step.
+                final = max(items, key=lambda item: int(item["step"]))
+                pose_ok = bool(final.get("pose_success", final.get("success")))
+            else:
+                pose_ok = _problem_success(items, "pose_success")
+            if pose_ok:
                 stats[(library, task)][0] += 1
+            strict_stats[(library, task)][1] += 1
+            if _problem_success(items, "success"):
+                strict_stats[(library, task)][0] += 1
+            balances = [item.get("balance_success") for item in items]
+            if balances and all(value is not None for value in balances):
+                balance_stats[(library, task)][1] += 1
+                if _problem_success(items, "balance_success"):
+                    balance_stats[(library, task)][0] += 1
+            step_stats[(library, task)].extend(_step_errors_mm(items))
+            if "conflict" in task:
+                try:
+                    spec = get_task(task)
+                    priority = spec.extra.get("priority") or {}
+                    conflict_stats[(library, task)].append(
+                        _priority_errors_mm(
+                            items,
+                            list(priority.get("top") or []),
+                            list(priority.get("lower") or []),
+                        )
+                    )
+                except KeyError:
+                    pass
         for (library, task), (k, n) in sorted(stats.items()):
             lo, hi = _wilson(k, n)
-            lines.append(f"| {library} | {task} | {k}/{n} | [{lo:.3f}, {hi:.3f}] |")
+            if (library, task) in balance_stats:
+                bk, bn = balance_stats[(library, task)]
+                balance_txt = f"{bk}/{bn}"
+            else:
+                balance_txt = "N/A"
+            sk, sn = strict_stats[(library, task)]
+            step_err = step_stats[(library, task)]
+            lines.append(
+                f"| {library} | {task} | {k}/{n} | [{lo:.3f}, {hi:.3f}] | "
+                f"{balance_txt} | {sk}/{sn} | {_percentile(step_err, 50):.2f} | "
+                f"{_percentile(step_err, 95):.2f} |"
+            )
             task_rates[task].append((library, k / n if n else 0.0))
             cat = "morphology" if suite_name == "morphology-v1" else _category_of(task)
             per_cat[(library, cat)][0] += k
             per_cat[(library, cat)][1] += n
+            if (library, task) in balance_stats:
+                bk, bn = balance_stats[(library, task)]
+                per_cat_balance[(library, cat)][0] += bk
+                per_cat_balance[(library, cat)][1] += bn
         lines.append("")
+        if conflict_stats:
+            lines.append(f"### {title}: conflict priority fidelity")
+            lines.append("")
+            lines.append(
+                "Top-task error versus lower-task error on the final step. "
+                "Conflict pose success uses the top frames only."
+            )
+            lines.append("")
+            lines.append("| solver | task | top err median mm | lower err median mm |")
+            lines.append("|---|---|---|---|")
+            for (library, task), pairs in sorted(conflict_stats.items()):
+                top_vals = [pair[0] for pair in pairs]
+                lower_vals = [pair[1] for pair in pairs]
+                lines.append(
+                    f"| {library} | {task} | {_percentile(top_vals, 50):.2f} | "
+                    f"{_percentile(lower_vals, 50):.2f} |"
+                )
+            lines.append("")
         lines.append(f"### {title}: category totals")
         lines.append("")
-        lines.append("| solver | category | success | 95% Wilson |")
-        lines.append("|---|---|---|---|")
+        lines.append("| solver | category | pose | pose 95% Wilson | balance |")
+        lines.append("|---|---|---|---|---|")
         for (library, cat), (k, n) in sorted(per_cat.items()):
             lo, hi = _wilson(k, n)
-            lines.append(f"| {library} | {cat} | {k}/{n} | [{lo:.3f}, {hi:.3f}] |")
+            if (library, cat) in per_cat_balance:
+                bk, bn = per_cat_balance[(library, cat)]
+                balance_txt = f"{bk}/{bn}"
+            else:
+                balance_txt = "N/A" if cat == "wholebody" and suite_name == "mvp-v1" else "—"
+            lines.append(
+                f"| {library} | {cat} | {k}/{n} | [{lo:.3f}, {hi:.3f}] | {balance_txt} |"
+            )
         lines.append("")
         lines.append(f"### {title}: appendix mean rank")
         lines.append("")

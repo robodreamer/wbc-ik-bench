@@ -373,6 +373,7 @@ class PyrokiAdapter(CpuAdapterBase):
             "collision": False,
             "limits": True,
             "batch": True,
+            "com_support": False,
             "qp_solver": self.qp_solver,
             "category": "single_shot_ik",
         }

@@ -13,12 +13,14 @@ ee_frames:
   left_foot: left_ankle_roll_link
   right_foot: right_ankle_roll_link
   torso: torso_link
+  pelvis: pelvis
 mjcf_ee_frames:
   left_hand: left_wrist_yaw_link
   right_hand: right_wrist_yaw_link
   left_foot: left_ankle_roll_link
   right_foot: right_ankle_roll_link
   torso: torso_link
+  pelvis: pelvis
 home_q_mjcf: [0, 0, 0.79, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0.2, 0, 1.28, 0, 0, 0, 0.2, -0.2, 0, 1.28, 0, 0, 0]
 fk_check_frames:
   - pin: left_wrist_yaw_link

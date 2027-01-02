@@ -5,7 +5,13 @@ from __future__ import annotations
 import numpy as np
 
 from wbc_ik_bench.adapters.base import AdapterNotAvailable, RobotSpec, StepResult, TaskSpec
-from wbc_ik_bench.adapters.common import CpuAdapterBase, as_pose_targets, load_pin_model
+from wbc_ik_bench.adapters.common import (
+    CpuAdapterBase,
+    as_pose_targets,
+    frame_weight,
+    load_pin_model,
+)
+from wbc_ik_bench.support import project_com_target, support_box
 
 
 class PinkAdapter(CpuAdapterBase):
@@ -47,21 +53,21 @@ class PinkAdapter(CpuAdapterBase):
         self.frame_tasks = {}
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
-            weight = lower_weight if "foot" in key else top_weight
+            weight = frame_weight(task, key, top_weight, lower_weight)
             self.frame_tasks[key] = self.FrameTask(
                 frame, position_cost=weight, orientation_cost=weight
             )
         self.posture = self.PostureTask(cost=posture_cost)
         self.com_task = None
         if task.constraints.get("com_support") and robot.name == "g1":
-            self.com_task = self.ComTask(cost=1e-1)
+            self.com_task = self.ComTask(cost=np.array([1.0, 1.0, 0.0]))
 
     def reset(self, q0: np.ndarray) -> None:
         super().reset(q0)
         self.configuration = self.pink.Configuration(self.model, self.data, self.q)
         self.posture.set_target(self.q)
         if self.com_task is not None:
-            self.com_task.set_target_from_configuration(self.configuration)
+            self._set_com_target(self.q)
 
     def step(self, q: np.ndarray, targets: dict[str, np.ndarray], dt: float) -> StepResult:
         self.configuration.update(np.asarray(q, dtype=float))
@@ -76,6 +82,7 @@ class PinkAdapter(CpuAdapterBase):
             task.set_target(pin.SE3(pose[:3, :3], pose[:3, 3]))
             tasks.append(task)
         if self.com_task is not None:
+            self._set_com_target(np.asarray(q, dtype=float))
             tasks.append(self.com_task)
         import time
 
@@ -99,6 +106,16 @@ class PinkAdapter(CpuAdapterBase):
             "priorities": False,
             "collision": False,
             "limits": True,
+            "com_support": True,
             "batch": False,
             "qp_solver": self.qp_solver,
         }
+
+    def _set_com_target(self, q: np.ndarray) -> None:
+        if self.com_task is None:
+            return
+        import pinocchio as pin
+
+        lo, hi, _polygon = support_box(pin, self.model, self.data, q)
+        com = np.asarray(pin.centerOfMass(self.model, self.data, q), dtype=float)
+        self.com_task.set_target(project_com_target(com, lo, hi))

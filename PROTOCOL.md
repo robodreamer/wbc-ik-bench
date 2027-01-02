@@ -30,6 +30,31 @@ G1 specification:
 - Hold-posture row: same T2 targets, plus an explicit posture hold scored as a
   lower-priority error.
 
+The frozen `mvp` labels for two T2 rows are wrong and stay documented here
+without changing the frozen problem files. `t2_conflict` is marked unreachable,
+but Mink and PyRoki solve it within 0.62 mm, and 42 judge-passing configurations
+exist. `t2_hold` is trivial: the targets equal the start pose.
+
+## v1 whole-body semantics
+
+These rules apply to `mvp-v1` only. The frozen `mvp` suite is unchanged.
+
+- `wholebody/g1-bimanual-v1` is static balance. Hands follow a Cartesian path
+  from the start pose and the feet stay planted. Pose success and balance
+  success are reported as separate columns. Every solver that can express a
+  CoM-in-support constraint receives the same axis-aligned support box used by
+  the judge, expanded by 6 cm around the feet. A solver that cannot express
+  that constraint is N/A for balance and is still scored on pose. Strict pass
+  still requires 1 mm / 0.01 rad at every logged step. Per-step tracking error
+  is reported as the median and p95 beside that strict pass.
+- `wholebody/g1-hold-posture-v1`: hand and foot targets stay fixed while the
+  pelvis target moves. Spare leg and waist joints must absorb the pelvis
+  motion.
+- `wholebody/g1-conflict-v1`: the left-hand target is pulled until both hands
+  cannot be met together. The top task is the right hand and both feet. The
+  lower task is the left hand. The row is scored on priority fidelity:
+  top-task error versus lower-task error.
+
 ## Tasks in `mvp`
 
 | Id | Role |
