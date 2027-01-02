@@ -1,0 +1,6 @@
+{
+  "published_run": "run-20270102T153048Z",
+  "confirming_run": "run-20270102T164952Z",
+  "pin": "taskset -c 0",
+  "note": "Non-PyRoki scored fields matched 189665/189665. PyRoki rows differed across the two pinned processes, including 107 success flips, while headline k/n matched. PyRoki rows are machine-sensitive."
+}

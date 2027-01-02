@@ -62,6 +62,8 @@ limit.
 | morphology-v1 round 1 | [reports/morphology-v1-cpu-r1-20270101.md](reports/morphology-v1-cpu-r1-20270101.md) |
 | mvp-v1 round 2 | [reports/mvp-v1-cpu-r2-20270102.md](reports/mvp-v1-cpu-r2-20270102.md) |
 | morphology-v1 round 2 | [reports/morphology-v1-cpu-r2-20270102.md](reports/morphology-v1-cpu-r2-20270102.md) |
+| mvp-v1 round 3 | [reports/mvp-v1-cpu-r3-20270102.md](reports/mvp-v1-cpu-r3-20270102.md) |
+| morphology-v1 round 3 | [reports/morphology-v1-cpu-r3-20270102.md](reports/morphology-v1-cpu-r3-20270102.md) |
 
 Task cards live in `docs/tasks/`. How to add a task or solver is in
 [CONTRIBUTING.md](CONTRIBUTING.md). Fairness rules are in

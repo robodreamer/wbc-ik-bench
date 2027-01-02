@@ -1,0 +1,6 @@
+{
+  "published_run": "run-20270102T182428Z",
+  "confirming_run": "run-20270102T190428Z",
+  "pin": "taskset -c 0",
+  "note": "Success fields matched. One PyRoki position and orientation error differed; success was unchanged. PyRoki rows are machine-sensitive."
+}

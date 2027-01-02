@@ -48,7 +48,7 @@ Success is k/n with a 95% Wilson interval. Whole-body tables report pose success
 
 ## Runtime
 
-A 25-problem `mvp-v1` run was still going at 31 minutes, so the scored count was reduced to 20. The published r2 runs were pinned with `taskset -c 0`. `mvp-v1` took about 71 minutes and `morphology-v1` took about 40 minutes on this VM. Two pinned `mvp-v1` processes matched on every scored field. Two pinned `morphology-v1` processes matched on every scored field. An earlier pinned morphology process differed on one PyRoki position error by `2.6e-7` m, and that row still passed.
+A 25-problem `mvp-v1` run was still going at 31 minutes, so the scored count was reduced to 20. The published r3 runs were pinned with `taskset -c 0`. `mvp-v1` took about 83 minutes and `morphology-v1` took about 40 minutes on this VM. The two pinned `mvp-v1` processes matched on every non-PyRoki scored field. PyRoki rows differed, including success flips, while headline k/n matched. The two pinned `morphology-v1` processes matched on success. One PyRoki position error differed and that row still passed. PyRoki rows from this VM are machine-sensitive.
 
 ## Auto-tuned row
 
