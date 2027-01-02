@@ -309,6 +309,12 @@ class PyrokiAdapter(CpuAdapterBase):
         if entry is None:
             entry = self._build_problem(targets)
             self._problems[key] = entry
+        else:
+            # jaxls can restack costs between solves. Rematch targets by link
+            # index on every solve so a stale slot cannot swap the hands.
+            entry["target_slot"] = self._find_target_slot(
+                entry["analyzed"], entry["pose_keys"]
+            )
         self._write_targets(entry, targets)
         joint_var = entry["joint_var"]
         base_var = entry["base_var"]
