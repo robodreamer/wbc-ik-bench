@@ -92,9 +92,14 @@ class CpuAdapterBase:
             "collision": False,
             "limits": True,
             "com_support": False,
+            "com_constraint": "none",
             "batch": False,
             "qp_solver": self.qp_solver,
         }
+
+
+# Fixed conflict mapping for weighted solvers. Not tuned per solver or task.
+CONFLICT_LOWER_WEIGHT = 0.01
 
 
 def frame_weight(task: TaskSpec, key: str, top_weight: float, lower_weight: float) -> float:

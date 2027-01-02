@@ -128,6 +128,7 @@ class EmbodiKAdapter(CpuAdapterBase):
             "collision": True,
             "limits": True,
             "com_support": True,
+            "com_constraint": "hard",
             "batch": False,
             "qp_solver": self.qp_solver,
         }

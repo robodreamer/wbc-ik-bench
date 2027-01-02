@@ -190,6 +190,16 @@ def test_conflict_top_task_is_reachable_and_lower_task_is_not() -> None:
     )
     assert scored.pos_err_m["right_hand"] <= task.position_tol_m
     assert scored.pos_err_m["left_hand"] > 0.05
+    q0 = np.asarray(problem["q0"], dtype=float)
+    start = judge.score(
+        q0,
+        targets,
+        position_tol_m=task.position_tol_m,
+        orientation_tol_rad=task.orientation_tol_rad,
+        constraints={"joint_limits": True, "com_support": False},
+        check_collision=False,
+    )
+    assert start.pos_err_m["right_hand"] > 0.02
 
 
 def test_warm_panda_local_trap_is_appendix_only() -> None:

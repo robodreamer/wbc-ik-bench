@@ -174,6 +174,8 @@ class PyrokiAdapter(CpuAdapterBase):
             idx = self.pk_robot.links.names.index(frame)
             wxyz_xyz = self._target_wxyz_xyz(pose)
             target = self.jaxlie.SE3(self.jnp.asarray(wxyz_xyz))
+            lower = set(((self.task.extra or {}).get("priority") or {}).get("lower") or [])
+            scale = 0.01 if key in lower else 1.0
             if base_var is None:
                 mask = self._joint_mask(frame)
                 costs.append(
@@ -182,8 +184,8 @@ class PyrokiAdapter(CpuAdapterBase):
                         joint_var,
                         target,
                         self.jnp.array(idx),
-                        pos_weight=self.pos_weight,
-                        ori_weight=self.ori_weight,
+                        pos_weight=self.pos_weight * scale,
+                        ori_weight=self.ori_weight * scale,
                         joint_mask=mask,
                     )
                 )
@@ -195,8 +197,8 @@ class PyrokiAdapter(CpuAdapterBase):
                         base_var,
                         target,
                         self.jnp.array(idx),
-                        pos_weight=self.pos_weight,
-                        ori_weight=self.ori_weight,
+                        pos_weight=self.pos_weight * scale,
+                        ori_weight=self.ori_weight * scale,
                     )
                 )
         costs.append(self.pk.costs.limit_constraint(self.pk_robot, joint_var))
@@ -374,6 +376,7 @@ class PyrokiAdapter(CpuAdapterBase):
             "limits": True,
             "batch": True,
             "com_support": False,
+            "com_constraint": "none",
             "qp_solver": self.qp_solver,
             "category": "single_shot_ik",
         }

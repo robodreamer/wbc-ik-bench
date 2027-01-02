@@ -6,6 +6,7 @@ import numpy as np
 
 from wbc_ik_bench.adapters.base import AdapterNotAvailable, RobotSpec, StepResult, TaskSpec
 from wbc_ik_bench.adapters.common import (
+    CONFLICT_LOWER_WEIGHT,
     CpuAdapterBase,
     as_pose_targets,
     frame_weight,
@@ -50,6 +51,8 @@ class PinkAdapter(CpuAdapterBase):
         self.config["resolved"] = self.resolved
         top_weight = float(config.get("top_weight", 1.0))
         lower_weight = float(config.get("lower_weight", 1.0))
+        if (task.extra or {}).get("priority"):
+            lower_weight = CONFLICT_LOWER_WEIGHT
         self.frame_tasks = {}
         for key in task.frames:
             frame = robot.ee_frames.get(key, key)
@@ -107,6 +110,7 @@ class PinkAdapter(CpuAdapterBase):
             "collision": False,
             "limits": True,
             "com_support": True,
+            "com_constraint": "soft",
             "batch": False,
             "qp_solver": self.qp_solver,
         }

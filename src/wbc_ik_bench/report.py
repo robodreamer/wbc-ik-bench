@@ -117,11 +117,11 @@ def write_v1_report(
         "PyRoki rows in this report are machine-sensitive measurements from this",
         "VM. They are not the P16 reference rows.",
         "",
-        "Whole-body pose success and balance success are separate columns.",
-        "A solver that cannot express the CoM-in-support constraint is N/A for",
-        "balance. Whole-body pose success uses the final step. Strict pass still",
-        "requires 1 mm / 0.01 rad at every logged step. Per-step tracking error",
-        "is the median and p95 of the worst scored-frame position error.",
+        "The headline is strict all-step pass: 1 mm / 0.01 rad at every logged",
+        "step. Final-step pass is a separate column. Balance success is separate",
+        "from pose. A solver that cannot express the CoM-in-support constraint",
+        "is N/A for balance. Per-step tracking error is the median and p95 of",
+        "the worst scored-frame position error.",
         "",
         "Generator changes relative to r1 are listed in PROTOCOL.md. r2 narrowed",
         "Panda sampling to +/-0.35 rad around home and used 0.008 m to 0.030 m",
@@ -138,8 +138,8 @@ def write_v1_report(
         lines.append(f"## {title}")
         lines.append("")
         lines.append(
-            "| solver | task | pose | pose 95% Wilson | balance | "
-            "strict pass | step err median mm | step err p95 mm |"
+            "| solver | task | strict pass | strict 95% Wilson | final-step pass | "
+            "balance | step err median mm | step err p95 mm |"
         )
         lines.append("|---|---|---|---|---|---|---|---|")
         per_cat: dict[tuple, list[int]] = defaultdict(lambda: [0, 0])
@@ -154,17 +154,13 @@ def write_v1_report(
             if split != "scored" or library not in libraries:
                 continue
             stats[(library, task)][1] += 1
-            if task.startswith("wholebody/g1-"):
-                # Static whole-body pose is scored on the final step. Strict
-                # pass still requires every logged step.
-                final = max(items, key=lambda item: int(item["step"]))
-                pose_ok = bool(final.get("pose_success", final.get("success")))
-            else:
-                pose_ok = _problem_success(items, "pose_success")
-            if pose_ok:
+            final = max(items, key=lambda item: int(item["step"]))
+            final_ok = bool(final.get("pose_success", final.get("success")))
+            # Headline is the strict all-step pass.
+            if _problem_success(items, "success"):
                 stats[(library, task)][0] += 1
             strict_stats[(library, task)][1] += 1
-            if _problem_success(items, "success"):
+            if final_ok:
                 strict_stats[(library, task)][0] += 1
             balances = [item.get("balance_success") for item in items]
             if balances and all(value is not None for value in balances):
@@ -196,7 +192,7 @@ def write_v1_report(
             step_err = step_stats[(library, task)]
             lines.append(
                 f"| {library} | {task} | {k}/{n} | [{lo:.3f}, {hi:.3f}] | "
-                f"{balance_txt} | {sk}/{sn} | {_percentile(step_err, 50):.2f} | "
+                f"{sk}/{sn} | {balance_txt} | {_percentile(step_err, 50):.2f} | "
                 f"{_percentile(step_err, 95):.2f} |"
             )
             task_rates[task].append((library, k / n if n else 0.0))
@@ -238,7 +234,7 @@ def write_v1_report(
             lines.append("")
         lines.append(f"### {title}: category totals")
         lines.append("")
-        lines.append("| solver | category | pose | pose 95% Wilson | balance |")
+        lines.append("| solver | category | strict pass | strict 95% Wilson | balance |")
         lines.append("|---|---|---|---|---|")
         for (library, cat), (k, n) in sorted(per_cat.items()):
             lo, hi = _wilson(k, n)
@@ -261,7 +257,7 @@ def write_v1_report(
         lines.append(f"### {title}: saturated cells")
         lines.append("")
         lines.append(
-            "A saturated cell is a solver-task pair with pose success k = n. "
+            "A saturated cell is a solver-task pair with strict pass k = n. "
             "The count is the number of saturated solver-task cells in the category."
         )
         lines.append("")

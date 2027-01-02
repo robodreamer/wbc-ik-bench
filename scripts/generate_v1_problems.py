@@ -584,13 +584,27 @@ def generate_conflict(task: dict, seed: int, count: int) -> tuple[list, list]:
     scored: list = []
     appendix: list = []
     attempts = 0
-    while len(scored) < count and attempts < count * 20:
+    while len(scored) < count and attempts < count * 40:
         attempts += 1
         pull = float(rng.uniform(0.62, 0.72))
         axis = 1 if rng.random() < 0.5 else 0
         sign = 1.0 if rng.random() < 0.5 else -1.0
-        final_targets = {key: list(home_targets[key]) for key in frames}
-        left = np.asarray(home_targets["left_hand"], dtype=float).reshape(4, 4).copy()
+        # Top-task targets come from a moved witness, so q0 does not already
+        # satisfy the right hand and feet.
+        moved = _sample_g1_arms(judge, rng, home)
+        moved_targets = _targets_from_q(judge, moved, frames)
+        start_err = 0.0
+        home_poses = judge.fk(home)
+        for key in top:
+            target = np.asarray(moved_targets[key], dtype=float).reshape(4, 4)
+            start_err = max(
+                start_err,
+                float(np.linalg.norm(home_poses[key][:3, 3] - target[:3, 3])),
+            )
+        if start_err < 0.02:
+            continue
+        final_targets = {key: list(moved_targets[key]) for key in frames}
+        left = np.asarray(moved_targets["left_hand"], dtype=float).reshape(4, 4).copy()
         left[axis, 3] += sign * pull
         final_targets["left_hand"] = _pose_list(left)
         seeds = [home]
@@ -610,10 +624,10 @@ def generate_conflict(task: dict, seed: int, count: int) -> tuple[list, list]:
             alpha = step / (TRACK_STEPS - 1)
             targets = {}
             for key in frames:
-                mat = np.asarray(home_targets[key], dtype=float).reshape(4, 4).copy()
-                if key in lower:
-                    goal = np.asarray(final_targets[key], dtype=float).reshape(4, 4)
-                    mat[:3, 3] = (1.0 - alpha) * mat[:3, 3] + alpha * goal[:3, 3]
+                start = np.asarray(home_targets[key], dtype=float).reshape(4, 4)
+                goal = np.asarray(final_targets[key], dtype=float).reshape(4, 4)
+                mat = start.copy()
+                mat[:3, 3] = (1.0 - alpha) * start[:3, 3] + alpha * goal[:3, 3]
                 targets[key] = _pose_list(mat)
                 waypoints[key].append(targets[key])
             if step == 0:

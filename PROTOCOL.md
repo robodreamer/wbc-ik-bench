@@ -60,6 +60,31 @@ These rules apply to `mvp-v1` only. The frozen `mvp` suite is unchanged.
   0.01 or less would keep it.
 - Fixed configuration: every solver runs its recommended settings. Weights
   are not tuned per task.
+- Headline success is the strict all-step pass. Final-step pass is reported
+  beside it, with the per-step median and p95 error.
+- CoM constraint kind, recorded on each adapter scorecard:
+  - EmbodiK: hard, `configure_com_constraint` on the judge support box.
+  - Mink: hard, `SupportPolygonLimit` on the same box.
+  - PlaCo: hard, `add_com_polygon_constraint` configured hard. The library
+    default for that polygon is soft.
+  - Pink: soft. Pink has a CoM task and no support-polygon constraint.
+  - DLS: soft. CoM error is added as least-squares rows only while the CoM
+    is outside the box.
+  - PyRoki: none. Balance is N/A.
+- Conflict priority mapping, fixed for every solver and not tuned:
+  - EmbodiK: top frames priority 0, lower frames priority 1.
+  - PlaCo: top frames hard, lower frames soft.
+  - Mink, Pink, and PyRoki: top-task weight 1.0, lower-task weight 0.01.
+  - DLS: N/A, no priority support.
+- Conflict witnesses must move. The start configuration does not already
+  satisfy the top-task frames.
+- PlaCo conflict finding: top frames are marked hard. With the CoM polygon
+  also hard, the conflict QP is infeasible and the adapter holds the previous
+  configuration, so the error grows with the moving target. With the earlier
+  soft CoM polygon, the streamed solve stays feasible, but the hard frame
+  tasks and the URDF velocity limits do not close each step of target motion.
+  The residual top-frame error is then tens of millimetres. A single jump to
+  the final conflict target is infeasible under the hard frame tasks.
 
 ## v1 generator changes relative to r1
 

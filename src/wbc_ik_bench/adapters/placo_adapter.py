@@ -91,6 +91,8 @@ class PlacoAdapter(CpuAdapterBase):
             self.com_constraint = self.solver.add_com_polygon_constraint(
                 [row for row in polygon], 0.0
             )
+            # PlaCo defaults this polygon to soft. The library supports hard.
+            self.com_constraint.configure("com_support", "hard")
         self.com_task = None
 
     def _apply_q(self, q: np.ndarray) -> None:
@@ -160,6 +162,7 @@ class PlacoAdapter(CpuAdapterBase):
             "collision": True,
             "limits": True,
             "com_support": True,
+            "com_constraint": "hard",
             "batch": False,
             "qp_solver": self.qp_solver,
         }

@@ -55,10 +55,13 @@ def cmd_list(args: argparse.Namespace) -> int:
                     "version": row.get("version") or "",
                     "qp_solver": row.get("qp_solver") or "",
                     "collision": caps.get("collision", ""),
+                    "com": caps.get("com_constraint", ""),
                     "batch": caps.get("batch", ""),
                 }
             )
-        _print_table(rows, ["name", "available", "version", "qp_solver", "collision", "batch"])
+        _print_table(
+            rows, ["name", "available", "version", "qp_solver", "collision", "com", "batch"]
+        )
     return 0
 
 

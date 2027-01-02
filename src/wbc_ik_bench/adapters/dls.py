@@ -107,6 +107,12 @@ class DlsAdapter(CpuAdapterBase):
     def capabilities(self) -> dict:
         caps = super().capabilities()
         caps.update(
-            {"priorities": False, "collision": False, "limits": True, "com_support": True}
+            {
+                "priorities": False,
+                "collision": False,
+                "limits": True,
+                "com_support": True,
+                "com_constraint": "soft",
+            }
         )
         return caps

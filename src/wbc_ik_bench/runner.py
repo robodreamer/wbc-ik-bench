@@ -114,6 +114,11 @@ def run_benchmark(
             single_shot = LIBRARY_CATEGORIES.get(solver_name) == "single_shot_ik"
             if task_id.startswith("tracking/") and single_shot:
                 supported, reason = False, "single-shot solver is not ranked on path tracking"
+            if "conflict" in task_id and not bool(caps.get("priorities", False)):
+                # Weighted solvers declare priorities False but still accept the
+                # fixed lower-task weight. DLS has no priority or weight split.
+                if solver_name == "dls":
+                    supported, reason = False, "no priority support"
             if not supported:
                 skips.append(
                     {
