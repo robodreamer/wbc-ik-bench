@@ -1,0 +1,8 @@
+{
+  "published_run": "run-20270102T100927Z",
+  "confirming_run": "run-20270102T134444Z",
+  "scored_fields_compared": 134559,
+  "scored_fields_matched": 134559,
+  "pin": "taskset -c 0",
+  "note": "Second pinned process matched 134559/134559 scored fields. An earlier pinned process differed on one PyRoki position error by 2.6e-7 m; success was unchanged."
+}

@@ -1,0 +1,8 @@
+{
+  "published_run": "run-20270102T105511Z",
+  "confirming_run": "run-20270102T121623Z",
+  "scored_fields_compared": 42707,
+  "scored_fields_matched": 42707,
+  "pin": "taskset -c 0",
+  "note": "Second pinned process matched 42707/42707 scored fields."
+}
