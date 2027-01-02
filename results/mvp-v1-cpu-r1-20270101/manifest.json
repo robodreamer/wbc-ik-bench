@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "run-20270102T002908Z",
+  "timestamp_utc": "2027-01-02T01:52:26Z",
+  "bench_git_commit": "67148a6eb1073ef4d23e0a21d4f89ab201a27307",
+  "libraries": {
+    "pyroki": {
+      "version": "0.0.0",
+      "commit": null,
+      "qp_solver": "jaxls-dense_cholesky",
+      "category": "single_shot_ik",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.30490708599973004,
+      "jit_compile_time_s": 70.2790411250171,
+      "resolved_settings": {
+        "pos_weight": 50.0,
+        "ori_weight": 10.0,
+        "rest_weight": 0.0,
+        "posture_source": "no rest cost in the recommended PyRoki IK row",
+        "floating_base": false
+      },
+      "jit_compile_time_by_task_s": {
+        "reach/panda-cold-v1": 4.639287253005023,
+        "reach/panda-warm-v1": 3.410189837006328,
+        "reach/g1-left-arm-cold-v1": 11.225541779000196,
+        "reach/g1-left-arm-warm-v1": 9.916180781998264,
+        "wholebody/g1-bimanual-v1": 12.869172165999771,
+        "wholebody/g1-conflict-v1": 12.272186124006112,
+        "wholebody/g1-hold-posture-v1": 12.312679203001608,
+        "limits/panda-v1": 3.633803980999801
+      }
+    },
+    "dls": {
+      "version": "pinocchio-dls-lm",
+      "commit": null,
+      "qp_solver": "none",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0007438999964506365,
+      "jit_compile_time_s": null
+    },
+    "embodik": {
+      "version": "0.26.0",
+      "commit": null,
+      "qp_solver": "embodik-native",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 2.018902509000327,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "position_gain": 100.0,
+        "orientation_gain": 100.0,
+        "gain_units": "1/s; velocity = gain * error",
+        "gain_source": "per-step convention: gain = 1/dt so one step closes the error",
+        "posture_weight": 0.1,
+        "posture_source": "EmbodiK IK.posture weight; recommended 0.1",
+        "velocity_limits": "URDF, enable_velocity_limits(True)"
+      }
+    },
+    "mink": {
+      "version": "1.5.0",
+      "commit": null,
+      "qp_solver": "daqp",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.01615968999976758,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "posture_cost": 0.01,
+        "posture_source": "https://github.com/kevinzakka/mink/blob/main/examples/arm_panda.py",
+        "velocity_limits": "URDF velocity limits, not a uniform 10 rad/s"
+      }
+    },
+    "pink": {
+      "version": "4.4.0",
+      "commit": null,
+      "qp_solver": "quadprog",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.0005968190016574226,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "posture_cost": 0.001,
+        "posture_source": "https://github.com/stephane-caron/pink/blob/main/examples/arm_ur3.py",
+        "velocity_limits": "URDF, pink.solve_ik default ConfigurationLimit and VelocityLimit"
+      }
+    },
+    "placo": {
+      "version": "0.13.0",
+      "commit": null,
+      "qp_solver": "qpmad",
+      "category": "qp_wbc",
+      "available": true,
+      "unavailable_reason": null,
+      "setup_time_s": 0.751954929997737,
+      "jit_compile_time_s": null,
+      "resolved_settings": {
+        "frame_weight": 1.0,
+        "posture_weight": 1e-06,
+        "posture_source": "https://placo.readthedocs.io/en/stable/kinematics/regularization.html posture joints task weight 1e-6",
+        "velocity_limits": "URDF, solver.enable_velocity_limits(True)"
+      }
+    }
+  },
+  "hardware": {
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "cpu_count": 4,
+    "ram_gb": 15.63,
+    "os": "Linux 6.12.120+ (x86_64)",
+    "python": "3.12.3",
+    "cpu_governor": null,
+    "gpu": null,
+    "cuda": null,
+    "driver": null
+  },
+  "thread_settings": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": null
+  },
+  "cpu_governor": null,
+  "seeds": [
+    0
+  ],
+  "tolerances": {
+    "position_m": 0.001,
+    "orientation_rad": 0.01
+  },
+  "budgets": {
+    "dt": 0.01,
+    "max_steps": 200,
+    "repeats": 1,
+    "warmup_steps": 1
+  },
+  "settings_column": "recommended",
+  "notes": "CPU run. Unsupported solver/task pairs are recorded as N/A in skips.json, never as failures. JIT/compile time is stored on the manifest, not in solve_time_s.",
+  "suite": "mvp-v1",
+  "skips": [
+    {
+      "solver": "pyroki",
+      "task": "tracking/panda-circle-v1",
+      "reason": "single-shot solver is not ranked on path tracking",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "tracking/panda-line-v1",
+      "reason": "single-shot solver is not ranked on path tracking",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "tracking/panda-figure8-v1",
+      "reason": "single-shot solver is not ranked on path tracking",
+      "status": "n/a"
+    },
+    {
+      "solver": "pyroki",
+      "task": "collision/g1-self-v1",
+      "reason": "solver does not declare collision support",
+      "status": "n/a"
+    },
+    {
+      "solver": "dls",
+      "task": "collision/g1-self-v1",
+      "reason": "solver does not declare collision support",
+      "status": "n/a"
+    },
+    {
+      "solver": "mink",
+      "task": "collision/g1-self-v1",
+      "reason": "solver does not declare collision support",
+      "status": "n/a"
+    },
+    {
+      "solver": "pink",
+      "task": "collision/g1-self-v1",
+      "reason": "solver does not declare collision support",
+      "status": "n/a"
+    }
+  ]
+}

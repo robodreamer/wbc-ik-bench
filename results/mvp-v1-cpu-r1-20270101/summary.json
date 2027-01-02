@@ -1,0 +1,29 @@
+{
+  "run_id": "run-20270102T002908Z",
+  "rows": 75437,
+  "solvers": [
+    "pyroki",
+    "dls",
+    "embodik",
+    "mink",
+    "pink",
+    "placo"
+  ],
+  "tasks": [
+    "reach/panda-cold-v1",
+    "reach/panda-warm-v1",
+    "reach/g1-left-arm-cold-v1",
+    "reach/g1-left-arm-warm-v1",
+    "wholebody/g1-bimanual-v1",
+    "wholebody/g1-conflict-v1",
+    "wholebody/g1-hold-posture-v1",
+    "tracking/panda-circle-v1",
+    "tracking/panda-line-v1",
+    "tracking/panda-figure8-v1",
+    "limits/panda-v1",
+    "collision/g1-self-v1"
+  ],
+  "settings": "recommended",
+  "repeats": 1,
+  "max_problems": null
+}

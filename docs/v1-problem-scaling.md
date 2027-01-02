@@ -40,6 +40,10 @@ PyRoki is reported on a one-shot leaderboard. DLS, EmbodiK, Mink, Pink, and PlaC
 
 Success is k/n with a 95% Wilson interval. Category totals pool the scored problems in reach, wholebody, tracking, limits, collision, bimanual, or morphology task groups. Mean rank is printed only in the appendix and is not a headline metric.
 
+## Runtime
+
+A 25-problem `mvp-v1` run was still going at 31 minutes, so the scored count was reduced to 20. The published 20-problem runs still exceeded 30 minutes: `mvp-v1` took about 83 minutes and `morphology-v1` took about 33 minutes on this VM. The scored processes were pinned with `taskset -c 0`. Two unpinned morphology runs did not produce identical PyRoki rows.
+
 ## Auto-tuned row
 
 PROTOCOL describes an auto-tuned row with the same number of Optuna trials per library on a held-out set. `src/wbc_ik_bench/tune.py` contains that helper, and the CLI accepts `--settings autotuned`. The runner does not load tuned parameters, and no published result uses the auto-tuned row. This round does not build that row.
