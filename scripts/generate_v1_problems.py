@@ -376,6 +376,7 @@ def generate_cartesian_tracking(task: dict, seed: int, count: int) -> tuple[list
         if witnesses is not None:
             scored.append(problem)
         elif len(appendix) < 3:
+            problem["problem_id"] = f"{task['name']}_reject_{len(appendix):03d}"
             problem["reachable"] = False
             problem["appendix_reason"] = reason or "a path witness misses the judge tolerance"
             appendix.append(problem)
@@ -445,6 +446,7 @@ def generate_wholebody(task: dict, seed: int, count: int) -> tuple[list, list]:
         if path_ok:
             scored.append(problem)
         elif len(appendix) < 3:
+            problem["problem_id"] = f"{task['name']}_reject_{len(appendix):03d}"
             problem["reachable"] = False
             problem["appendix_reason"] = "a path witness misses the judge tolerance"
             appendix.append(problem)
@@ -504,6 +506,7 @@ def generate_hold(task: dict, seed: int, count: int) -> tuple[list, list]:
         if path_ok:
             scored.append(problem)
         elif len(appendix) < 3:
+            problem["problem_id"] = f"{task['name']}_reject_{len(appendix):03d}"
             problem["reachable"] = False
             problem["appendix_reason"] = "hold witness misses the judge tolerance"
             appendix.append(problem)
@@ -600,6 +603,7 @@ def generate_conflict(task: dict, seed: int, count: int) -> tuple[list, list]:
         if path_ok:
             scored.append(problem)
         elif len(appendix) < 3:
+            problem["problem_id"] = f"{task['name']}_reject_{len(appendix):03d}"
             problem["reachable"] = False
             problem["appendix_reason"] = "conflict witness misses the top-task tolerance"
             appendix.append(problem)

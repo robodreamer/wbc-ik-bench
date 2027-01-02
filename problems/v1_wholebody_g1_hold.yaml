@@ -94763,7 +94763,7 @@ problems:
   - 0.012645319242737872
   - -0.0028141809403114176
 appendix:
-- problem_id: wholebody_g1_hold_000
+- problem_id: wholebody_g1_hold_reject_000
   q0:
   - 0.0
   - 0.0
@@ -94930,7 +94930,7 @@ appendix:
   - -0.00618187495949149
   - -0.004538354337517094
   appendix_reason: hold witness misses the judge tolerance
-- problem_id: wholebody_g1_hold_000
+- problem_id: wholebody_g1_hold_reject_001
   q0:
   - 0.0
   - 0.0
@@ -95097,7 +95097,7 @@ appendix:
   - -0.0077412926589149654
   - 0.0019152498513475176
   appendix_reason: hold witness misses the judge tolerance
-- problem_id: wholebody_g1_hold_000
+- problem_id: wholebody_g1_hold_reject_002
   q0:
   - 0.0
   - 0.0

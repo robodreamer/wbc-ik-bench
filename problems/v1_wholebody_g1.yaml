@@ -81823,7 +81823,7 @@ problems:
     - -0.26944117113384275
     - 0.34837016395766435
 appendix:
-- problem_id: wholebody_g1_000
+- problem_id: wholebody_g1_reject_000
   q0:
   - 0.0
   - 0.0
@@ -81969,7 +81969,7 @@ appendix:
   - 0.35592275815092866
   reachable: false
   appendix_reason: a path witness misses the judge tolerance
-- problem_id: wholebody_g1_000
+- problem_id: wholebody_g1_reject_001
   q0:
   - 0.0
   - 0.0
@@ -82115,7 +82115,7 @@ appendix:
   - -0.09460093335730911
   reachable: false
   appendix_reason: a path witness misses the judge tolerance
-- problem_id: wholebody_g1_000
+- problem_id: wholebody_g1_reject_002
   q0:
   - 0.0
   - 0.0
